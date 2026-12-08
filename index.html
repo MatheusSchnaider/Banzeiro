@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banzeiro</title>
+<meta name="description" content="Banzeiro: previsão, ondas e condições do mar para quem vive o surf. Praias de Santa Catarina.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>body{margin:0}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap">
+<style>
+/* Layout: cabeçalho com logo, busca (fora da home), navegação e tema; home com painel visual ao lado do texto.
+   Tema claro é o padrão; o escuro entra pelo seletor de tema. */
+:root {
+  --bg: #E9E3D6;
+  --surface: #F5F0E6;
+  --line: #C7D3CC;
+  --edge: #8FA9A6;
+  --fg: #173B48;
+  --muted: #4A6571;
+  --accent: #3D7777;
+  --accent-text: #2F6363;
+  --on-accent: #F5F0E6;
+  --bar: #9DBDBA;
+  --info: #1F5F8B;
+  --warn: #8A5A00;
+  --error: #A83A2B;
+  --ui: "Manrope", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #102C3A;
+  --surface: #1D4554;
+  --line: #2F5A6B;
+  --edge: #4C7585;
+  --fg: #F5F0E6;
+  --muted: #B8C9CD;
+  --accent: #E49A62;
+  --accent-text: #E49A62;
+  --on-accent: #102C3A;
+  --bar: #3F6F80;
+  --info: #8CCBEA;
+  --warn: #F0C75E;
+  --error: #F59A8E;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font: 400 15px/1.55 var(--text);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 40px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; }
+a { color: var(--accent-text); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+h1, h2, h3 { font-family: var(--ui); text-wrap: balance; margin: 0; }
+h1 { font-weight: 700; font-size: clamp(36px, 7vw, 48px); line-height: 1.08; letter-spacing: -0.02em; }
+h2 { font-weight: 600; font-size: clamp(24px, 4vw, 30px); line-height: 1.15; letter-spacing: -0.01em; }
+h3 { font-weight: 600; font-size: 19px; line-height: 1.25; }
+.label { font: 500 12px/1.3 var(--ui); letter-spacing: .03em; color: var(--muted); }
+
+/* Cabeçalho */
+.top { display: grid; grid-template-columns: auto minmax(220px, 1fr) auto auto; grid-template-areas: "logo search nav tools"; align-items: center; gap: 12px 24px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.logo { grid-area: logo; display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--fg); }
+.logo svg { flex: none; }
+.logo .waves { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; }
+.logo .wm { font: 800 24px/1 var(--ui); letter-spacing: .05em; }
+.logo .ds { font: 700 10px/1 var(--ui); letter-spacing: .12em; color: var(--accent-text); margin-top: 5px; }
+.top .search { grid-area: search; }
+.top.nosearch .search { display: none; }
+.top nav { grid-area: nav; display: flex; gap: 4px; }
+.top nav a { font: 600 14px var(--ui); color: var(--muted); text-decoration: none; padding: 8px 10px; border-radius: 8px; }
+.top nav a:hover { color: var(--fg); }
+.top nav a[aria-current="page"] { color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0; }
+.tools { grid-area: tools; display: flex; gap: 8px; }
+.iconbtn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--edge); background: transparent; border-radius: 10px; font: 600 13px var(--ui); }
+.iconbtn svg { flex: none; }
+#menu { display: none; }
+@media (max-width: 860px) {
+  .top { grid-template-columns: 1fr auto; grid-template-areas: "logo tools" "search search" "nav nav"; }
+  #menu { display: inline-flex; }
+  .top { grid-template-columns: minmax(0, 1fr) auto; }
+  #themeTxt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #theme { padding: 0 11px; }
+  .top nav { display: none; flex-direction: column; border-top: 1px solid var(--line); padding-top: 8px; }
+  .top.open nav { display: flex; }
+  .top.nosearch { grid-template-areas: "logo tools" "nav nav"; }
+  .top nav a[aria-current="page"] { box-shadow: none; background: var(--surface); }
+}
+
+/* Busca */
+.search { position: relative; min-width: 0; }
+.sbox { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--edge); border-radius: 12px; padding: 0 6px 0 12px; height: 44px; }
+.sbox:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sbox svg { flex: none; color: var(--muted); }
+.sbox input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--fg); font: 400 15px var(--text); height: 100%; outline: none; }
+.sbox input::placeholder { color: var(--muted); }
+.btn { background: var(--accent); color: var(--on-accent); border: 0; border-radius: 9px; padding: 0 16px; height: 36px; font: 700 14px var(--ui); text-decoration: none; display: inline-flex; align-items: center; }
+.slist { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20; background: var(--surface); border: 1px solid var(--edge); border-radius: 12px; padding: 6px; box-shadow: 0 14px 32px rgba(0, 0, 0, .3); }
+.slist a { display: flex; justify-content: space-between; gap: 12px; padding: 10px; border-radius: 8px; color: var(--fg); text-decoration: none; }
+.slist a span:last-child { color: var(--muted); font-size: 13px; }
+.slist a:hover, .slist a[aria-selected="true"] { background: var(--bg); }
+.slist .empty { padding: 12px; color: var(--muted); font-size: 14px; }
+
+/* Aviso de dados de exemplo e estados */
+.notice, .state { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; margin-top: 16px; background: var(--surface); }
+.notice svg, .state svg { flex: none; margin-top: 2px; }
+.notice { color: var(--muted); }
+.notice svg { color: var(--info); }
+.state { flex-wrap: wrap; align-items: center; }
+.state b { display: block; font: 600 15px var(--ui); }
+.state span { color: var(--muted); }
+.state.stale svg { color: var(--warn); } .state.error svg, .state.notfound svg { color: var(--error); } .state.nodata svg { color: var(--info); }
+.state .btn { margin-left: auto; }
+.skel { background: linear-gradient(90deg, var(--surface), var(--line), var(--surface)); border-radius: 14px; height: 96px; }
+
+main { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; }
+.top > * { min-width: 0; }
+.hero { grid-template-columns: minmax(0, 1fr); }
+section > h2 { margin-bottom: 4px; }
+section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
+
+/* Home */
+.hero { padding-block: 12px 4px; display: grid; gap: 14px; justify-items: start; }
+.hero .lead { margin: 0; font-size: 17px; color: var(--muted); max-width: 52ch; }
+.hero .search { width: 100%; max-width: 620px; }
+.hero .sbox { height: 54px; }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick a { border: 1px solid var(--edge); border-radius: 999px; padding: 6px 14px; text-decoration: none; color: var(--fg); font: 500 14px var(--ui); }
+.quick a:hover { border-color: var(--accent); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.region, .spot { display: flex; flex-direction: column; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; color: var(--fg); text-decoration: none; min-width: 0; }
+.region:hover, .spot:hover { border-color: var(--accent); }
+.spot .top2 { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.nm { font: 600 18px/1.25 var(--ui); }
+.ct { font-size: 13px; color: var(--muted); }
+.val { font: 700 clamp(30px, 6vw, 36px)/1.05 var(--ui); font-variant-numeric: tabular-nums; }
+.val .u { font: 600 16px var(--ui); color: var(--muted); margin-left: 4px; }
+.meta { font: 500 14px var(--ui); color: var(--muted); font-variant-numeric: tabular-nums; }
+.cta { margin-top: auto; font: 600 14px var(--ui); color: var(--accent-text); }
+.spark path.l { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.spark path.a { fill: var(--accent); opacity: .18; }
+.spark circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.rrows { display: grid; gap: 2px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rrows b { color: var(--fg); font-weight: 600; }
+
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.dtable { border-collapse: collapse; width: 100%; min-width: 640px; font-variant-numeric: tabular-nums; }
+.dtable th, .dtable td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; font-size: 14px; }
+.dtable thead th { font: 500 12px var(--ui); color: var(--muted); }
+.dtable tbody tr:last-child td, .dtable tbody tr:last-child th { border-bottom: 0; }
+.dtable tbody th { position: sticky; left: 0; background: var(--surface); font: 600 14px var(--ui); }
+.dtable td button { background: transparent; border: 0; padding: 4px 6px; border-radius: 6px; font: 500 14px var(--ui); color: var(--fg); }
+.dtable td button:hover { background: var(--bg); }
+
+.states { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+
+
+/* Home visual */
+.herogrid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+@media (max-width: 900px) { .herogrid { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+.hero-card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.hc-in { padding: 18px 20px 4px; display: grid; gap: 14px; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.tab { flex: none; border: 1px solid var(--edge); background: transparent; border-radius: 999px; padding: 5px 12px; font: 500 13px var(--ui); }
+.tab[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
+.hc-main { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.hc-val { font: 800 clamp(48px, 9vw, 64px)/.95 var(--ui); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.hc-val .u { font: 600 20px var(--ui); color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+.hc-stats { display: flex; gap: 6px 18px; flex-wrap: wrap; font: 500 14px var(--ui); color: var(--muted); font-variant-numeric: tabular-nums; }
+.hc-stats b { color: var(--fg); font-weight: 700; }
+.hc-chart svg { display: block; width: 100%; height: auto; }
+.hc-x { position: relative; height: 16px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hc-x span { position: absolute; transform: translateX(-50%); top: 0; }
+.hc-foot { display: flex; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); padding: 4px 20px 12px; }
+.hc-foot a { font: 600 13px var(--ui); }
+.wavestrip { position: relative; height: 64px; overflow: hidden; }
+.wavestrip svg { position: absolute; left: 0; bottom: 0; width: 200%; height: 64px; animation: drift 16s linear infinite; }
+.wavestrip svg:nth-child(1) { opacity: .22; }
+.wavestrip svg:nth-child(2) { opacity: .45; animation-duration: 11s; animation-direction: reverse; }
+.wavestrip svg:nth-child(3) { opacity: .95; animation-duration: 8s; }
+.wavestrip path { fill: var(--accent); }
+@keyframes drift { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .wavestrip svg { animation: none; } }
+.bgroups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.bgroup { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 16px 8px; min-width: 0; }
+.bg-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.bg-h span { font: 600 14px var(--ui); color: var(--muted); font-variant-numeric: tabular-nums; }
+.brow { display: grid; grid-template-columns: minmax(92px, 34%) minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); color: var(--fg); text-decoration: none; }
+.brow:hover .bn b { color: var(--accent-text); }
+.bn { display: grid; min-width: 0; }
+.bn b { font: 600 14px var(--ui); }
+.bn span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.track { height: 12px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.fill { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.bv { font: 700 16px var(--ui); font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; }
+.bul { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+.bul li::marker { color: var(--accent); }
+.bul li b { font-weight: 600; }
+
+
+
+.heat { border-collapse: separate; border-spacing: 4px; width: 100%; font-variant-numeric: tabular-nums; }
+.heat th { font: 500 12px var(--ui); color: var(--muted); text-align: center; padding: 4px 0 6px; }
+.heat th small { display: block; font: 700 15px var(--ui); color: var(--fg); }
+.heat th.today small { color: var(--accent-text); }
+.heat thead th:first-child, .heat tbody th { text-align: left; padding-right: 8px; }
+.heat tbody th { font: 600 13px var(--ui); color: var(--fg); white-space: nowrap; }
+.heat td { padding: 0; }
+.cell { width: 100%; min-height: 46px; border: 0; border-radius: 10px; font: 700 14px var(--ui); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.cell small { font: 500 10px var(--ui); opacity: .85; }
+.cell:hover { outline: 2px solid var(--fg); outline-offset: -2px; }
+@media (max-width: 520px) { .heat { border-spacing: 2px; } .cell { font-size: 12px; min-height: 40px; } .cell small { display: none; } .heat tbody th { font-size: 12px; padding-right: 4px; } }
+.heatleg { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+.heatleg i { display: block; height: 10px; width: 160px; max-width: 40%; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--accent)); border: 1px solid var(--line); }
+.heatbox { padding: 12px 12px 14px; }
+
+/* Pico perto de você */
+.near { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 24px; align-items: center; }
+@media (max-width: 760px) { .near { grid-template-columns: minmax(0, 1fr); } }
+.near-l { display: grid; gap: 10px; justify-items: start; }
+.near-l .nm { font: 700 24px/1.15 var(--ui); color: var(--fg); text-decoration: none; }
+.near-l .hc-val { margin-top: 2px; }
+.others { margin-top: 14px; display: grid; }
+.others a { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; padding: 10px 2px; border-top: 1px solid var(--line); color: var(--fg); text-decoration: none; font-size: 14px; font-variant-numeric: tabular-nums; }
+.others a span:nth-child(2) { color: var(--muted); }
+.others a b { font: 700 14px var(--ui); }
+.geoform { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.geoform select { height: 40px; min-width: 200px; border: 1px solid var(--edge); background: var(--surface); color: var(--fg); border-radius: 10px; padding: 0 10px; font: 500 14px var(--text); }
+.chartnote { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+
+/* Página de spot */
+.crumbs { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; }
+.crumbs a { color: var(--muted); }
+.head { display: grid; gap: 6px; }
+.head .ct { font-size: 15px; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; min-width: 0; }
+.day .wd { font: 500 12px var(--ui); color: var(--muted); text-transform: capitalize; }
+.day .dn { font: 700 17px/1.1 var(--ui); }
+.day .bar { height: 40px; display: flex; align-items: flex-end; margin-block: 4px; }
+.day .bar span { display: block; width: 14px; background: var(--bar); border-radius: 4px 4px 0 0; }
+.day .hv { font: 500 12px var(--ui); font-variant-numeric: tabular-nums; color: var(--muted); }
+.day[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.day[aria-pressed="true"] .bar span { background: var(--accent); }
+.day[aria-pressed="true"] .hv { color: var(--fg); font-weight: 700; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.metric { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+.metric .lab { display: flex; align-items: center; gap: 6px; font: 500 12px var(--ui); color: var(--muted); }
+.metric .lab svg { color: var(--accent); flex: none; }
+.metric .val { margin-top: 8px; }
+.metric .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.readout { min-height: 24px; font-size: 14px; margin-bottom: 6px; color: var(--muted); }
+.readout b { font: 700 17px var(--ui); color: var(--fg); font-variant-numeric: tabular-nums; }
+.chartscroll { overflow-x: auto; }
+#chart svg { display: block; }
+.grid { stroke: var(--line); stroke-width: 1; }
+.axis { fill: var(--muted); font: 12px var(--text); }
+.area { fill: var(--accent); opacity: .16; }
+.ln { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ln.f { stroke-dasharray: 7 6; stroke-linecap: butt; }
+.mk { stroke: var(--fg); stroke-width: 1; opacity: .5; }
+.dot { fill: var(--surface); stroke: var(--accent); stroke-width: 3; }
+.nowline { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; }
+.nowtxt { fill: var(--muted); font: 600 11px var(--text); text-anchor: middle; }
+.ws { fill: var(--accent); }
+.ws-l { fill: var(--muted); } .ws-m { fill: var(--info); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: middle; margin-right: 5px; background: var(--accent); }
+.sw.l { background: var(--muted); } .sw.m { background: var(--info); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+.k { display: inline-block; width: 18px; border-top: 3px solid var(--accent); vertical-align: middle; margin-right: 6px; }
+.k.dash { border-top-style: dashed; }
+details { margin-top: 12px; }
+summary { cursor: pointer; font: 600 14px var(--ui); color: var(--accent-text); }
+.dt { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; font-size: 13px; }
+.dt th, .dt td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.dt th { font: 500 12px var(--ui); color: var(--muted); }
+.infl { display: flex; align-items: center; gap: 16px; }
+.infl + .infl { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.compass { flex: none; width: 92px; height: 92px; }
+.cring { fill: none; stroke: var(--edge); stroke-width: 1.5; }
+.carrow { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.infl .big { font: 700 20px var(--ui); }
+.infl p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; font-size: 14px; }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; min-width: 0; }
+.fine { color: var(--muted); font-size: 14px; margin: 14px 0 0; }
+
+/* Spots, sobre */
+.sorts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.chip { border: 1px solid var(--edge); background: transparent; padding: 6px 14px; border-radius: 999px; font: 500 14px var(--ui); }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
+.regblock + .regblock { margin-top: 28px; }
+.regblock h2 { margin-bottom: 12px; }
+.prose { max-width: 66ch; display: grid; gap: 14px; }
+.prose p { margin: 0; }
+.prose h2 { margin-top: 18px; }
+.prose dl { display: grid; gap: 12px; margin: 0; }
+.prose dt { font: 600 15px var(--ui); }
+.prose dd { margin: 2px 0 0; color: var(--muted); }
+.signature { font: 800 clamp(26px, 5vw, 34px)/1.1 var(--ui); letter-spacing: .01em; }
+
+footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px 32px; font-size: 14px; color: var(--muted); }
+footer .sig { font: 800 18px var(--ui); color: var(--fg); }
+footer a { color: var(--muted); }
+footer p { margin: 4px 0 0; }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top" id="top">
+    <a class="logo" href="#home" aria-label="Banzeiro, página inicial">
+      <svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true">
+        <path class="waves" d="M3 7q6-8 12 0t12 0t12 0"/>
+        <path class="waves" d="M3 15q6-8 12 0t12 0t12 0"/>
+        <path class="waves" d="M3 23q6-8 12 0t12 0t12 0"/>
+      </svg>
+      <span><span class="wm" style="display:block">BANZEIRO</span><span class="ds" style="display:block">SURF &amp; OCEAN DATA</span></span>
+    </a>
+    <div class="search" id="s-head"></div>
+    <nav id="nav" aria-label="Navegação principal">
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#regioes" data-nav="regioes">Regiões</a>
+      <a href="#spots" data-nav="spots">Spots</a>
+      <a href="#sobre" data-nav="sobre">Sobre</a>
+    </nav>
+    <div class="tools">
+      <button class="iconbtn" id="theme" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span id="themeTxt">Tema claro</span></button>
+      <button class="iconbtn" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+    </div>
+  </header>
+
+  <div id="notice"></div>
+  <main id="app"></main>
+
+  <footer>
+    <div><div class="sig">BANZEIRO</div><p>O mar não para.</p><p>Previsão, ondas e condições do mar para quem vive o surf.</p></div>
+    <div><b>Fontes e metodologia</b><p>Esta versão usa dados de exemplo. A fonte real da previsão será indicada em cada praia, com modelo e horário de atualização.</p><p><a href="#sobre">Como interpretar os dados</a></p></div>
+    <div><b>Projeto</b><p>Piloto no litoral de Santa Catarina.</p><p>Contato: em breve.</p><p>A previsão é uma estimativa e pode mudar conforme as condições locais.</p></div>
+  </footer>
+</div>
+
+<script>
+/* ---------- Dados de exemplo ---------- */
+const REGIONS = [
+  { id: 'litoral-norte', name: 'Litoral Norte', spots: ['brava'] },
+  { id: 'grande-florianopolis', name: 'Grande Florianópolis', spots: ['joaquina', 'mole', 'campeche'] },
+  { id: 'litoral-sul', name: 'Litoral Sul', spots: ['silveira', 'rosa'] }
+];
+const SPOTS = [
+  { id: 'brava', face: 85, lat: -26.94, lon: -48.62, name: 'Praia Brava', city: 'Itajaí', region: 'litoral-norte', f: 0.8, o: 0.4 },
+  { id: 'joaquina', face: 95, lat: -27.63, lon: -48.45, name: 'Joaquina', city: 'Florianópolis', region: 'grande-florianopolis', f: 1.0, o: 1.1 },
+  { id: 'mole', face: 90, lat: -27.6, lon: -48.43, name: 'Praia Mole', city: 'Florianópolis', region: 'grande-florianopolis', f: 0.95, o: 2.0 },
+  { id: 'campeche', face: 100, lat: -27.68, lon: -48.48, name: 'Campeche', city: 'Florianópolis', region: 'grande-florianopolis', f: 1.05, o: 2.9 },
+  { id: 'silveira', face: 110, lat: -28.03, lon: -48.62, name: 'Silveira', city: 'Garopaba', region: 'litoral-sul', f: 1.0, o: 3.7 },
+  { id: 'rosa', face: 115, lat: -28.13, lon: -48.65, name: 'Praia do Rosa', city: 'Imbituba', region: 'litoral-sul', f: 1.1, o: 4.6 }
+];
+const SP = Object.fromEntries(SPOTS.map(s => [s.id, s]));
+const RG = Object.fromEntries(REGIONS.map(r => [r.id, r]));
+const SWELL = [
+  { h: 1.5, p: 11, d: 'SE' }, { h: 1.9, p: 12, d: 'S' }, { h: 2.4, p: 13, d: 'S' },
+  { h: 2.1, p: 12, d: 'SE' }, { h: 1.6, p: 10, d: 'E' }, { h: 1.2, p: 9, d: 'NE' }, { h: 1.0, p: 8, d: 'NE' }
+];
+const WIND_AM = [{ d: 'SW', k: 9 }, { d: 'W', k: 14 }, { d: 'NW', k: 8 }, { d: 'W', k: 6 }, { d: 'N', k: 10 }, { d: 'NE', k: 12 }, { d: 'NE', k: 15 }];
+const WIND_PM = [{ d: 'NE', k: 18 }, { d: 'N', k: 16 }, { d: 'NE', k: 14 }, { d: 'E', k: 12 }, { d: 'NE', k: 20 }, { d: 'E', k: 22 }, { d: 'E', k: 24 }];
+/* Estado da fonte: 'ok' | 'loading' | 'error' | 'stale'. A integração real preenche source, model e updated. */
+const FEED = { status: 'ok', source: 'Dados de exemplo', model: null, updated: null };
+
+const DIR_DEG = { N: 0, NE: 45, E: 90, SE: 135, S: 180, SW: 225, W: 270, NW: 315 };
+const DIR_NAME = { N: 'norte', NE: 'nordeste', E: 'leste', SE: 'sudeste', S: 'sul', SW: 'sudoeste', W: 'oeste', NW: 'noroeste' };
+const DIR_PT = { N: 'N', NE: 'NE', E: 'L', SE: 'SE', S: 'S', SW: 'SO', W: 'O', NW: 'NO' };
+
+const $ = s => document.querySelector(s);
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const r1 = n => Math.round(n * 10) / 10;
+const fmt = n => n.toFixed(1).replace('.', ',');
+const pad = n => String(n).padStart(2, '0');
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const nowHour = () => clamp(new Date().getHours(), 5, 20);
+const base = new Date();
+const dates = Array.from({ length: 7 }, (_, i) => new Date(base.getTime() + i * 864e5));
+const dayShort = i => i === 0 ? 'Hoje' : dates[i].toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+const dayLong = i => dates[i].toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+const cache = {};
+function hourData(s, i) {
+  const key = s.id + i;
+  if (cache[key]) return cache[key];
+  const S = SWELL[i], mid = S.h * s.f * (1 + 0.07 * Math.sin(i * 1.9 + s.o));
+  const trend = (SWELL[Math.min(i + 1, 6)].h - S.h) / S.h * 0.5;
+  const pts = [];
+  for (let h = 5; h <= 20; h++) {
+    const v = Math.max(0.2, r1(mid * (1 + 0.16 * Math.sin(h * 0.55 + s.o + i * 0.8) + trend * (h - 12) / 8)));
+    const w = h < 12 ? WIND_AM[i] : WIND_PM[i];
+    const k = Math.max(3, Math.round(w.k + 2 * Math.sin(h * 1.3 + s.o)));
+    pts.push({ h, v, p: Math.max(6, S.p + Math.round(Math.sin(h * 0.4 + s.o))), sh: r1(v * 0.85), sd: S.d, k, g: Math.round(k * 1.4 + 1), wd: w.d });
+  }
+  return (cache[key] = pts);
+}
+const dayMax = (s, i) => Math.max(...hourData(s, i).map(p => p.v));
+const COMP8 = ['norte', 'nordeste', 'leste', 'sudeste', 'sul', 'sudoeste', 'oeste', 'noroeste'];
+const faceName = d => COMP8[Math.round(d / 45) % 8];
+const windStrength = k => k <= 5 ? 'calmaria' : k <= 12 ? 'fraco' : k <= 20 ? 'moderado' : k <= 30 ? 'forte' : 'muito forte';
+const WIND_TYPES = {
+  terral: ['Terral', 'Sopra da terra para o mar, de frente para a praia. Tende a deixar a onda mais lisa e a segurar a parede.', 't'],
+  terral_lat: ['Terral lateral', 'Sopra da terra para o mar, em diagonal. Efeito parecido com o do terral, mais fraco.', 't'],
+  lateral: ['Lateral', 'Sopra paralelo à praia. O efeito muda conforme o pico e o lado da onda.', 'l'],
+  maral_lat: ['Maral lateral', 'Sopra do mar para a terra, em diagonal. Tende a deixar a superfície mais mexida.', 'm'],
+  maral: ['Maral', 'Sopra do mar para a terra, de frente para a praia. Tende a deixar o mar mais mexido.', 'm']
+};
+function windInfo(s, code) {
+  const a = Math.abs(DIR_DEG[code] - s.face), diff = Math.min(a, 360 - a);
+  const key = diff > 150 ? 'terral' : diff > 120 ? 'terral_lat' : diff > 60 ? 'lateral' : diff > 30 ? 'maral_lat' : 'maral';
+  const w = WIND_TYPES[key];
+  return { key, label: w[0], short: w[0].toLowerCase(), desc: w[1], cls: w[2] };
+}
+const atNow = s => hourData(s, 0).find(p => p.h === nowHour());
+
+/* ---------- Peças visuais ---------- */
+const ICON = {
+  info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  search: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  wave: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 9q5-6 10 0t10 0M2 16q5-6 10 0t10 0"/></svg>',
+  clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  swell: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h10M4 13h14M4 18h10"/></svg>',
+  wind: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3"/></svg>'
+};
+function spark(pts, nowH) {
+  const W = 104, H = 36, mx = Math.max(...pts.map(p => p.v)) * 1.1;
+  const x = i => 4 + i / (pts.length - 1) * (W - 8), y = v => H - 4 - v / mx * (H - 8);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.v).toFixed(1)).join(' ');
+  const ni = Math.max(0, pts.findIndex(p => p.h === nowH));
+  return '<svg class="spark" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><path class="a" d="' + d + ' L' + x(pts.length - 1) + ' ' + H + ' L' + x(0) + ' ' + H + ' Z"/><path class="l" d="' + d + '"/><circle cx="' + x(ni).toFixed(1) + '" cy="' + y(pts[ni].v).toFixed(1) + '" r="3.5"/></svg>';
+}
+function compass(code, label) {
+  const travel = (DIR_DEG[code] + 180) % 360;
+  return '<svg class="compass" viewBox="0 0 100 100" role="img" aria-label="' + label + '"><circle class="cring" cx="50" cy="50" r="36"/>' +
+    '<text class="axis" x="50" y="12" text-anchor="middle">N</text><text class="axis" x="50" y="97" text-anchor="middle">S</text>' +
+    '<text class="axis" x="92" y="54" text-anchor="middle">L</text><text class="axis" x="8" y="54" text-anchor="middle">O</text>' +
+    '<g transform="rotate(' + travel + ' 50 50)"><path class="carrow" d="M50 74V26M40 36l10-10 10 10"/></g></svg>';
+}
+function stateBlock(kind) {
+  const T = {
+    nodata: ['Previsão indisponível para este horário.', 'Tente novamente mais tarde.'],
+    error: ['Não foi possível carregar a previsão.', 'Tente novamente em instantes.'],
+    stale: ['Dados desatualizados.', 'A última atualização é mais antiga que o esperado. Consulte o horário da previsão.'],
+    notfound: ['Não encontramos essa praia.', 'Confira o nome ou tente outra localização.']
+  }[kind];
+  return '<div class="state ' + kind + '" role="status">' + ICON.info + '<div><b>' + T[0] + '</b><span>' + T[1] + '</span></div>' +
+    (kind === 'error' ? '<button class="btn" type="button" data-retry>Tentar novamente</button>' : '') + '</div>';
+}
+const skeleton = n => '<div class="cards" aria-busy="true" aria-label="Carregando">' + Array.from({ length: n }, () => '<div class="skel"></div>').join('') + '</div>';
+const gate = html => FEED.status === 'loading' ? skeleton(3) : FEED.status === 'error' ? stateBlock('error') : html;
+
+function searchBox(id, hero) {
+  return '<div class="search" data-search>' +
+    '<div class="sbox">' + ICON.search +
+    '<input class="sinput" type="search" id="' + id + '" role="combobox" aria-expanded="false" aria-controls="' + id + '-list" autocomplete="off" placeholder="Busque uma praia ou cidade" aria-label="Busque uma praia ou cidade">' +
+    (hero ? '<button class="btn" type="button" data-sgo>Buscar</button>' : '') + '</div>' +
+    '<div class="slist" id="' + id + '-list" role="listbox" hidden></div></div>';
+}
+function spotCard(s) {
+  const pts = hourData(s, 0), n = atNow(s), nh = nowHour();
+  return '<a class="spot" href="#spot-' + s.id + '" aria-label="Ver previsão completa de ' + s.name + '">' +
+    '<div class="top2"><div><div class="nm">' + s.name + '</div><div class="ct">' + s.city + ' · ' + RG[s.region].name + '</div></div>' + spark(pts, nh) + '</div>' +
+    '<div><div class="val">' + fmt(n.v) + '<span class="u">m</span></div><div class="meta">' + n.p + ' s · ' + n.k + ' km/h ' + windInfo(s, n.wd).short + ' · agora, ' + pad(nh) + 'h</div></div>' +
+    '<span class="cta">Ver previsão completa</span></a>';
+}
+
+/* ---------- Páginas ---------- */
+const state = { route: { name: 'home' }, day: 0, hour: null, sort: 'regiao', pendingDay: null, heroSpot: 'joaquina' };
+
+function barGroups() {
+  return REGIONS.map(r => {
+    const pts = r.spots.map(id => atNow(SP[id])), lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
+    const rows = r.spots.map(id => {
+      const s = SP[id], n = atNow(s);
+      return '<a class="brow" href="#spot-' + id + '" aria-label="' + s.name + ', ' + fmt(n.v) + ' metros, período ' + n.p + ' segundos, vento ' + n.k + ' quilômetros por hora">' +
+        '<span class="bn"><b>' + s.name + '</b><span>' + n.p + ' s · ' + n.k + ' km/h · ' + windInfo(s, n.wd).short + '</span></span>' +
+        '<span class="track"><span class="fill" style="width:' + Math.round(clamp(n.v / 3.5, 0.04, 1) * 100) + '%"></span></span><span class="bv">' + fmt(n.v) + ' m</span></a>';
+    }).join('');
+    return '<div class="bgroup"><div class="bg-h"><h3>' + r.name + '</h3><span>' + (lo === hi ? fmt(lo) : fmt(lo) + '–' + fmt(hi)) + ' m</span></div>' + rows + '</div>';
+  }).join('');
+}
+const short = s => s.name.replace('Praia do ', '').replace('Praia ', '');
+function wavePath(a, y0) {
+  return 'M0 ' + y0 + ' q30 -' + a + ' 60 0' + ' t60 0'.repeat(7) + ' V64 H0 Z';
+}
+function paintHero() {
+  const el = $('#herocard'); if (!el) return;
+  if (FEED.status === 'loading') { el.innerHTML = '<div class="skel" style="height:380px;border-radius:0"></div>'; return; }
+  if (FEED.status === 'error') { el.innerHTML = '<div class="hc-in">' + stateBlock('error') + '</div>'; return; }
+  const s = SP[state.heroSpot], pts = hourData(s, 0), nh = nowHour(), n = pts.find(p => p.h === nh);
+  const mx = pts.reduce((a, p) => p.v > a.v ? p : a), mn = pts.reduce((a, p) => p.v < a.v ? p : a);
+  const W = 320, H = 120, T = 10, B = 8, ymax = Math.max(1.5, Math.ceil(mx.v * 1.15 * 2) / 2);
+  const x = h => 6 + (h - 5) / 15 * (W - 12), y = v => H - B - v / ymax * (H - B - T);
+  const line = a => a.map((p, k) => (k ? 'L' : 'M') + x(p.h).toFixed(1) + ' ' + y(p.v).toFixed(1)).join(' ');
+  const past = pts.filter(p => p.h <= nh), fut = pts.filter(p => p.h >= nh);
+  const area = line(pts) + ' L' + x(20) + ' ' + (H - B) + ' L' + x(5) + ' ' + (H - B) + ' Z';
+  const grid = [0, ymax / 2, ymax].map(v => '<line class="grid" x1="6" x2="' + (W - 6) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>').join('');
+  const svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Altura das ondas hora a hora em ' + s.name + ', de ' + fmt(mn.v) + ' a ' + fmt(mx.v) + ' metros">' +
+    '<defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.38"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>' +
+    grid + '<path d="' + area + '" fill="url(#hg)"/>' + (past.length > 1 ? '<path class="ln" d="' + line(past) + '"/>' : '') + (fut.length > 1 ? '<path class="ln f" d="' + line(fut) + '"/>' : '') +
+    '<line class="nowline" x1="' + x(nh).toFixed(1) + '" x2="' + x(nh).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '"/><circle class="dot" cx="' + x(nh).toFixed(1) + '" cy="' + y(n.v).toFixed(1) + '" r="5"/></svg>';
+  const xl = [6, 9, 12, 15, 18].map(h => '<span style="left:' + ((x(h) / W) * 100).toFixed(1) + '%">' + pad(h) + 'h</span>').join('');
+  const a = 5 + n.v * 6;
+  const waves = '<div class="wavestrip" aria-hidden="true">' +
+    '<svg viewBox="0 0 480 64" preserveAspectRatio="none"><path d="' + wavePath(a * 0.8, 30) + '"/></svg>' +
+    '<svg viewBox="0 0 480 64" preserveAspectRatio="none"><path d="' + wavePath(a * 0.65, 40) + '"/></svg>' +
+    '<svg viewBox="0 0 480 64" preserveAspectRatio="none"><path d="' + wavePath(a * 0.5, 50) + '"/></svg></div>';
+  el.innerHTML = '<div class="hc-in"><div class="tabs" role="group" aria-label="Escolha a praia">' + SPOTS.map(p => '<button class="tab" type="button" data-hero="' + p.id + '" aria-pressed="' + (p.id === s.id) + '">' + short(p) + '</button>').join('') + '</div>' +
+    '<div class="hc-main"><div><div class="label">Agora, ' + pad(nh) + 'h · ' + s.city + '</div><div class="hc-val">' + fmt(n.v) + '<span class="u">m</span></div></div>' +
+    '<div class="hc-stats"><span>Período <b>' + n.p + ' s</b></span><span>Vento <b>' + n.k + ' km/h · ' + windInfo(s, n.wd).short + '</b></span><span>Ondulação <b>' + DIR_PT[n.sd] + '</b></span></div></div>' +
+    '<div class="hc-chart" aria-live="polite">' + svg + '<div class="hc-x">' + xl + '</div></div></div>' +
+    '<div class="hc-foot"><span>Maior: ' + fmt(mx.v) + ' m às ' + pad(mx.h) + 'h · Menor: ' + fmt(mn.v) + ' m às ' + pad(mn.h) + 'h</span><a href="#spot-' + s.id + '">Ver previsão completa</a></div>' + waves;
+}
+function heatmap() {
+  const hdr = '<tr><th scope="col">Altura máx. (m)</th>' + dates.map((d, i) => '<th scope="col" class="' + (i === 0 ? 'today' : '') + '">' + dayShort(i) + '<small>' + d.getDate() + '</small></th>').join('') + '</tr>';
+  const rows = SPOTS.map(sp => '<tr><th scope="row">' + short(sp) + '</th>' + dates.map((d, i) => {
+    const v = dayMax(sp, i), r = clamp(v / 3.5, 0, 1), pc = Math.round(12 + r * 78);
+    return '<td><button type="button" class="cell" style="background:color-mix(in srgb, var(--accent) ' + pc + '%, var(--surface));color:var(--' + (r > 0.5 ? 'on-accent' : 'fg') + ')" data-go="' + sp.id + ':' + i + '" aria-label="' + sp.name + ', ' + dayLong(i) + ', ' + fmt(v) + ' metros">' + fmt(v) + '<small>m</small></button></td>';
+  }).join('') + '</tr>').join('');
+  return '<div class="card heatbox"><div class="tablewrap" style="border:0;background:transparent"><table class="heat"><caption class="sr">Altura máxima prevista por dia e por praia, em metros</caption><thead>' + hdr + '</thead><tbody>' + rows + '</tbody></table></div>' +
+    '<div class="heatleg"><span>0 m</span><i></i><span>3,5 m ou mais</span></div></div>';
+}
+function home() {
+  const nh = nowHour();
+  return '<section class="herogrid"><div class="hero"><span class="label">Previsão de ondas · Santa Catarina</span><h1>Encontre seu próximo pico.</h1>' +
+    '<p class="lead">Previsão, ondas e condições do mar para quem vive o surf.</p>' + searchBox('s-hero', true) +
+    '<div class="quick">' + SPOTS.map(s => '<a href="#spot-' + s.id + '">' + short(s) + '</a>').join('') + '</div></div><div class="hero-card" id="herocard"></div></section>' +
+    '<section><h2>Melhor pico perto de você</h2><p class="sub">Ondas agora nos picos num raio de 50 a 100 km de onde você está.</p><div id="near"></div></section>' +
+    '<section><h2>Condições gerais do mar</h2><p class="sub">Altura das ondas agora, às ' + pad(nh) + 'h (horário local), por região. Todas as barras usam a mesma escala, de 0 a 3,5 m.</p>' + gate('<div class="bgroups">' + barGroups() + '</div>') + '</section>' +
+    '<section><h2>Próximos dias</h2><p class="sub">Altura máxima prevista em cada dia. Quanto mais forte a cor, maior a onda. Toque em um valor para abrir o dia na praia.</p>' + gate(heatmap()) + '</section>' +
+    '<section><h2>Explorar por estado</h2><p class="sub">O piloto começa por Santa Catarina. Outros estados entram aos poucos.</p>' +
+    '<div class="cards"><a class="region" href="#regioes"><div class="nm">Santa Catarina</div><div class="rrows"><span>' + REGIONS.length + ' regiões · ' + SPOTS.length + ' praias</span></div><span class="cta">Ver regiões</span></a></div></section>';
+}
+
+/* ---------- Pico perto de você ---------- */
+const CITIES = [
+  { n: 'Joinville', lat: -26.30, lon: -48.85 }, { n: 'Itajaí', lat: -26.91, lon: -48.66 },
+  { n: 'Florianópolis', lat: -27.60, lon: -48.55 }, { n: 'Garopaba', lat: -28.02, lon: -48.62 },
+  { n: 'Imbituba', lat: -28.24, lon: -48.67 }, { n: 'Criciúma', lat: -28.68, lon: -49.37 }, { n: 'Curitiba', lat: -25.43, lon: -49.27 }
+];
+const geo = { status: 'idle', lat: null, lon: null, label: '', manual: false, radius: 100 };
+function km(la1, lo1, la2, lo2) {
+  const t = x => x * Math.PI / 180, dl = t(la2 - la1), dn = t(lo2 - lo1);
+  const h = Math.sin(dl / 2) ** 2 + Math.cos(t(la1)) * Math.cos(t(la2)) * Math.sin(dn / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+function requestGeo() {
+  if (!('geolocation' in navigator)) { geo.status = 'unavailable'; paintNear(); return; }
+  geo.status = 'asking'; paintNear();
+  try {
+    navigator.geolocation.getCurrentPosition(
+      pos => { geo.lat = pos.coords.latitude; geo.lon = pos.coords.longitude; geo.status = 'ok'; geo.manual = false; geo.label = 'você'; paintNear(); },
+      () => { if (!geo.manual) geo.status = 'denied'; paintNear(); },
+      { timeout: 10000, maximumAge: 600000 });
+  } catch (err) { geo.status = 'unavailable'; paintNear(); }
+}
+function miniChart(s, gid) {
+  const pts = hourData(s, 0), nh = nowHour(), n = pts.find(p => p.h === nh);
+  const mx = pts.reduce((a, p) => p.v > a.v ? p : a), mn = pts.reduce((a, p) => p.v < a.v ? p : a);
+  const W = 320, H = 120, T = 10, B = 8, ymax = Math.max(1.5, Math.ceil(mx.v * 1.15 * 2) / 2);
+  const x = h => 6 + (h - 5) / 15 * (W - 12), y = v => H - B - v / ymax * (H - B - T);
+  const line = a => a.map((p, k) => (k ? 'L' : 'M') + x(p.h).toFixed(1) + ' ' + y(p.v).toFixed(1)).join(' ');
+  const past = pts.filter(p => p.h <= nh), fut = pts.filter(p => p.h >= nh);
+  const area = line(pts) + ' L' + x(20) + ' ' + (H - B) + ' L' + x(5) + ' ' + (H - B) + ' Z';
+  const grid = [0, ymax / 2, ymax].map(v => '<line class="grid" x1="6" x2="' + (W - 6) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>').join('');
+  const xl = [6, 9, 12, 15, 18].map(h => '<span style="left:' + ((x(h) / W) * 100).toFixed(1) + '%">' + pad(h) + 'h</span>').join('');
+  return '<div class="hc-chart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Altura das ondas hora a hora em ' + s.name + ', de ' + fmt(mn.v) + ' a ' + fmt(mx.v) + ' metros">' +
+    '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.38"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>' +
+    grid + '<path d="' + area + '" fill="url(#' + gid + ')"/>' + (past.length > 1 ? '<path class="ln" d="' + line(past) + '"/>' : '') + (fut.length > 1 ? '<path class="ln f" d="' + line(fut) + '"/>' : '') +
+    '<line class="nowline" x1="' + x(nh).toFixed(1) + '" x2="' + x(nh).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '"/><circle class="dot" cx="' + x(nh).toFixed(1) + '" cy="' + y(n.v).toFixed(1) + '" r="5"/></svg><div class="hc-x">' + xl + '</div></div>' +
+    '<p class="chartnote">Altura das ondas hoje, em metros. Maior: ' + fmt(mx.v) + ' m às ' + pad(mx.h) + 'h. Menor: ' + fmt(mn.v) + ' m às ' + pad(mn.h) + 'h. Linha tracejada: próximas horas.</p>';
+}
+function paintNear() {
+  const el = $('#near'); if (!el) return;
+  if (FEED.status === 'loading') { el.innerHTML = skeleton(1); return; }
+  if (FEED.status === 'error') { el.innerHTML = stateBlock('error'); return; }
+  const R = geo.radius;
+  const chips = '<div class="sorts" role="group" aria-label="Raio de busca"><span class="label" style="align-self:center">Raio de busca</span>' +
+    [50, 100].map(r => '<button class="chip" type="button" data-radius="' + r + '" aria-pressed="' + (r === R) + '">' + r + ' km</button>').join('') + '</div>';
+  const priv = '<p class="fine">Sua localização é usada só neste navegador. Ela não é enviada nem salva.</p>';
+  const form = (geo.status !== 'ok' || geo.manual) ?
+    '<div class="geoform"><label class="label" for="citysel">Sua cidade</label><select id="citysel"><option value="">Escolha sua cidade</option>' +
+    CITIES.map(c => '<option value="' + c.n + '"' + (geo.manual && geo.label === c.n ? ' selected' : '') + '>' + c.n + '</option>').join('') +
+    '</select><button class="chip" type="button" data-geo>Usar minha localização</button></div>' : '';
+  if (geo.status === 'idle' || geo.status === 'asking') {
+    el.innerHTML = '<div class="state nodata" role="status">' + ICON.info + '<div><b>Buscando sua localização.</b><span>Permita o acesso no aviso do navegador, ou escolha sua cidade.</span></div></div>' + form + priv; return;
+  }
+  if (geo.status !== 'ok') {
+    el.innerHTML = '<div class="state nodata" role="status">' + ICON.info + '<div><b>Não foi possível usar sua localização.</b><span>Escolha sua cidade para ver os picos próximos.</span></div></div>' + form + priv; return;
+  }
+  const list = SPOTS.map(s => ({ s, d: Math.round(km(geo.lat, geo.lon, s.lat, s.lon)), n: atNow(s) })).sort((a, b) => a.d - b.d);
+  const inR = list.filter(x => x.d <= R);
+  if (!inR.length) {
+    const nr = list[0];
+    el.innerHTML = chips + '<div class="state nodata" role="status">' + ICON.info + '<div><b>Nenhum pico monitorado em até ' + R + ' km de ' + geo.label + '.</b><span>O mais próximo é ' + nr.s.name + ', a ' + nr.d + ' km.</span></div></div>' +
+      '<div class="cards" style="margin-top:14px">' + spotCard(nr.s) + '</div>' + form + priv; return;
+  }
+  const rank = [...inR].sort((a, b) => b.n.v - a.n.v || a.n.k - b.n.k);
+  const best = rank[0], bs = best.s, bn = best.n, nh = nowHour();
+  const others = rank.slice(1).map(x => '<a href="#spot-' + x.s.id + '"><span>' + x.s.name + '</span><span>a ' + x.d + ' km</span><b>' + fmt(x.n.v) + ' m</b></a>').join('');
+  el.innerHTML = chips + '<div class="card near"><div class="near-l"><span class="label">Em até ' + R + ' km de ' + geo.label + ' · a ' + best.d + ' km</span>' +
+    '<a class="nm" href="#spot-' + bs.id + '">' + bs.name + '</a><div class="ct">' + bs.city + ' · ' + RG[bs.region].name + '</div>' +
+    '<div class="hc-val">' + fmt(bn.v) + '<span class="u">m</span></div>' +
+    '<div class="hc-stats"><span>Ondulação <b>' + fmt(bn.sh) + ' m do ' + DIR_PT[bn.sd] + '</b></span><span>Período <b>' + bn.p + ' s</b></span><span>Vento <b>' + bn.k + ' km/h · ' + windInfo(bs, bn.wd).short + '</b></span></div>' +
+    '<p class="chartnote">Agora, ' + pad(nh) + 'h. Critério: maior altura de onda no raio escolhido; em empate, vento mais fraco. Não considera maré, fundo nem orientação da praia.</p>' +
+    '<a class="btn" href="#spot-' + bs.id + '">Ver previsão completa</a></div><div>' + miniChart(bs, 'hg2') + '</div></div>' +
+    (others ? '<div class="others" aria-label="Outros picos no raio">' + others + '</div>' : '') + form + priv;
+}
+
+function regioes() {
+  return '<section><h1>Regiões</h1><p class="sub" style="margin-top:8px">Santa Catarina, do norte ao sul do litoral.</p>' +
+    gate(REGIONS.map(r => '<div class="regblock"><h2>' + r.name + '</h2><div class="cards">' + r.spots.map(id => spotCard(SP[id])).join('') + '</div></div>').join('')) + '</section>';
+}
+function spotsPage() {
+  const list = state.sort === 'nome' ? [...SPOTS].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')) : REGIONS.flatMap(r => r.spots.map(id => SP[id]));
+  return '<section><h1>Spots</h1><p class="sub" style="margin-top:8px">Todas as praias do piloto, com a previsão do horário atual.</p>' +
+    '<div class="sorts" role="group" aria-label="Ordenar"><span class="label" style="align-self:center">Ordenar</span>' +
+    '<button class="chip" type="button" data-sort="regiao" aria-pressed="' + (state.sort === 'regiao') + '">Por região</button>' +
+    '<button class="chip" type="button" data-sort="nome" aria-pressed="' + (state.sort === 'nome') + '">Por nome</button></div>' +
+    gate('<div class="cards">' + list.map(spotCard).join('') + '</div>') + '</section>';
+}
+function sobre() {
+  const li = (t, d) => '<li><b>' + t + '</b> ' + d + '</li>';
+  return '<section class="prose"><span class="label">Sobre e metodologia</span><h1>Uma plataforma para ler o mar.</h1>' +
+    '<p>A Banzeiro reúne, em uma experiência simples e visual, as informações essenciais para acompanhar as condições do mar. O piloto começa pelo litoral de Santa Catarina.</p>' +
+    '<div class="signature">O MAR NÃO PARA.</div>' +
+    '<h2>De onde vêm os dados</h2><ul class="bul">' +
+    '<li>Esta versão usa dados de exemplo. Os valores são fictícios e servem para mostrar como a plataforma funciona.</li>' +
+    '<li>A fonte real da previsão ainda está em avaliação.</li>' +
+    '<li>Quando a fonte estiver conectada, cada praia vai mostrar a fonte, o modelo e o horário da última atualização.</li></ul>' +
+    '<h2>Como interpretar</h2><ul class="bul">' +
+    li('Altura das ondas:', 'altura significativa estimada pela fonte, em metros. Ondas individuais podem ser maiores ou menores que esse valor.') +
+    li('Período:', 'tempo entre uma onda e a seguinte, em segundos.') +
+    li('Swell (ondulação):', 'mar de fundo, gerado por tempestades distantes. Não é o mesmo que a altura total das ondas, que também inclui o mar local.') +
+    li('Direção:', 'a direção da ondulação e do vento indica de onde eles vêm. Um vento de sudoeste sopra do sudoeste para o nordeste.') +
+    li('Vento e rajadas:', 'velocidade média e rajadas, em km/h, mostradas separadamente.') + '</ul>' +
+    '<h2>Nomes dos ventos</h2><p>O efeito do vento depende da orientação da praia. Por isso a Banzeiro compara de onde o vento sopra com a direção para a qual cada praia está voltada.</p><ul class="bul">' +
+    li('Terral:', 'sopra da terra para o mar, de frente para a praia. Tende a deixar a onda mais lisa e a segurar a parede.') +
+    li('Terral lateral:', 'sopra da terra para o mar, em diagonal. Efeito parecido com o do terral, mais fraco.') +
+    li('Lateral:', 'sopra paralelo à praia. O efeito muda conforme o pico e o lado da onda.') +
+    li('Maral lateral:', 'sopra do mar para a terra, em diagonal. Tende a deixar a superfície mais mexida.') +
+    li('Maral:', 'sopra do mar para a terra, de frente para a praia. Tende a deixar o mar mais mexido.') +
+    li('Intensidade:', 'calmaria (até 5 km/h), fraco (6 a 12), moderado (13 a 20), forte (21 a 30) e muito forte (acima de 30).') +
+    li('Frentes frias:', 'a passagem de uma frente fria costuma trazer vento sul ou sudoeste e mudança no mar.') + '</ul>' +
+    '<p>A orientação de cada praia é aproximada e será revisada. A classificação é informativa e não diz, sozinha, se as condições estão boas.</p>' +
+    '<h2>Por que a previsão não é garantia</h2><p>A previsão oceânica descreve uma área ampla. Na arrebentação, o resultado também depende de:</p><ul class="bul">' +
+    '<li>fundo do mar e formato da praia;</li><li>maré;</li><li>orientação da praia;</li><li>vento local.</li></ul>' +
+    '<p>Um ponto no mar aberto não representa necessariamente a onda que quebra na praia.</p>' +
+    '<h2>O que ainda não fazemos</h2><ul class="bul">' +
+    '<li>Não classificamos “melhores condições” nem damos notas às praias enquanto não houver uma metodologia validada e transparente.</li>' +
+    '<li>O BANZEIRO SCORE é uma funcionalidade futura.</li>' +
+    '<li>A classificação do vento em terral, maral e lateral usa a orientação aproximada de cada praia e será revisada pico a pico.</li></ul></section>';
+}
+function spotPage(id) {
+  const s = SP[id];
+  if (!s) return stateBlock('notfound') + '<p><a class="btn" href="#spots">Ver todas as praias</a></p>';
+  const reg = RG[s.region];
+  const top = '<div class="crumbs"><a href="#home">Home</a><span>/</span><a href="#regioes">Santa Catarina</a><span>/</span><span>' + reg.name + '</span></div>' +
+    '<div class="head"><h1>' + s.name + '</h1><div class="ct">' + s.city + ', SC</div></div>';
+  if (FEED.status === 'loading') return top + skeleton(4);
+  if (FEED.status === 'error') return top + stateBlock('error');
+  const pts = hourData(s, state.day);
+  const days = '<div class="days" role="group" aria-label="Escolha o dia">' + dates.map((d, i) =>
+    '<button class="day" type="button" data-day="' + i + '" aria-pressed="' + (i === state.day) + '" aria-label="' + dayLong(i) + ', altura máxima ' + fmt(dayMax(s, i)) + ' metros">' +
+    '<span class="wd">' + dayShort(i) + '</span><span class="dn">' + d.getDate() + '</span><span class="bar"><span style="height:' + Math.round(clamp(dayMax(s, i) / 3.2, 0.08, 1) * 40) + 'px"></span></span><span class="hv">' + fmt(dayMax(s, i)) + ' m</span></button>').join('') + '</div>';
+  const table = '<details><summary>Ver dados em tabela</summary><div class="chartscroll"><table class="dt"><thead><tr><th>Hora</th><th>Ondas (m)</th><th>Período (s)</th><th>Vento (km/h)</th><th>Rajadas (km/h)</th></tr></thead><tbody>' +
+    pts.map(p => '<tr><td>' + pad(p.h) + 'h</td><td>' + fmt(p.v) + '</td><td>' + p.p + '</td><td>' + p.k + ' de ' + DIR_PT[p.wd] + ' (' + windInfo(s, p.wd).short + ')</td><td>' + p.g + '</td></tr>').join('') + '</tbody></table></div></details>';
+  const f = FEED;
+  return top +
+    '<section><h2>Próximos dias</h2><p class="sub" style="margin-bottom:12px">Altura máxima prevista em cada dia. Escolha um dia para ver os detalhes.</p>' + days + '</section>' +
+    '<section><h2>O que está previsto?</h2><p class="sub" id="hourlab"></p><div class="metrics" id="metrics"></div></section>' +
+    '<section><h2>Como pode mudar?</h2><p class="sub">Altura das ondas ao longo do dia. Passe o cursor, toque ou use as setas para ver cada horário.</p>' +
+    '<div class="card"><div class="readout" id="readout" aria-live="polite"></div><div class="chartscroll" id="chartwrap" tabindex="0" role="group" aria-label="Gráfico de altura das ondas. Use as setas para trocar o horário."><div id="chart"></div></div><div class="legend" id="legend"></div>' + table + '</div></section>' +
+    '<section><h2>O que influencia?</h2><p class="sub">De onde vêm a ondulação e o vento no horário escolhido.</p><div class="card" id="infl"></div></section>' +
+    '<section><h2>Posso confiar na atualização?</h2><div class="card"><dl class="facts">' +
+    '<dt>Fonte</dt><dd>' + f.source + (f.source === 'Dados de exemplo' ? ' (sem fonte real conectada)' : '') + '</dd>' +
+    '<dt>Modelo</dt><dd>' + (f.model || 'Não se aplica nesta versão') + '</dd>' +
+    '<dt>Última atualização</dt><dd>' + (f.updated || 'Não disponível') + '</dd>' +
+    '<dt>Válido para</dt><dd>' + dayLong(state.day) + ', das 05h às 20h</dd>' +
+    '<dt>Tipo de dado</dt><dd>Previsão. Esta versão não mostra observações em tempo real.</dd></dl>' +
+    '<p class="fine">A previsão é uma estimativa e pode mudar conforme as condições locais. <a href="#sobre">Como interpretar estes dados</a></p></div></section>';
+}
+
+/* ---------- Atualização dinâmica da página de spot ---------- */
+function paint() {
+  const r = state.route;
+  if (r.name !== 'spot' || !SP[r.id] || FEED.status !== 'ok') return;
+  const s = SP[r.id], pts = hourData(s, state.day), nh = nowHour(), isToday = state.day === 0;
+  const hs = state.hour !== null ? state.hour : (isToday ? nh : 12);
+  const sel = pts.find(p => p.h === hs) || pts[0];
+  const wi = windInfo(s, sel.wd);
+  const when = (isToday && sel.h === nh ? 'Agora, ' : '') + pad(sel.h) + 'h';
+
+  $('#hourlab').textContent = dayLong(state.day) + ', ' + when + '.';
+  const M = (ic, lab, val, u, sub) => '<div class="metric"><div class="lab">' + ICON[ic] + lab + '</div><div class="val">' + val + '<span class="u">' + u + '</span></div><div class="sub">' + sub + '</div></div>';
+  $('#metrics').innerHTML =
+    M('wave', 'Altura das ondas', fmt(sel.v), 'm', 'altura significativa estimada') +
+    M('clock', 'Período', sel.p, 's', 'entre uma onda e a seguinte') +
+    M('swell', 'Ondulação', fmt(sel.sh), 'm', 'vem do ' + DIR_NAME[sel.sd]) +
+    M('wind', 'Vento ' + wi.short, sel.k, 'km/h', windStrength(sel.k) + ', rajadas de ' + sel.g + ' km/h');
+  $('#infl').innerHTML =
+    '<div class="infl">' + compass(sel.sd, 'Ondulação vinda do ' + DIR_NAME[sel.sd]) + '<div><div class="big">Ondulação do ' + DIR_NAME[sel.sd] + ' (' + DIR_PT[sel.sd] + ')</div><p>' + fmt(sel.sh) + ' m com período de ' + sel.p + ' s. A seta mostra para onde o mar de fundo viaja.</p></div></div>' +
+    '<div class="infl">' + compass(sel.wd, 'Vento vindo do ' + DIR_NAME[sel.wd]) + '<div><div class="big">' + wi.label + ' · vento do ' + DIR_NAME[sel.wd] + ' (' + DIR_PT[sel.wd] + ', ' + DIR_DEG[sel.wd] + '°)</div><p>' + sel.k + ' km/h, ' + windStrength(sel.k) + ', com rajadas de ' + sel.g + ' km/h. ' + wi.desc + ' A seta mostra para onde o vento sopra.</p></div></div>' +
+    '<div class="infl"><div><div class="big">Vento ao longo do dia</div>' + [8, 15].map(h => { const q = pts.find(p => p.h === h), w = windInfo(s, q.wd); return '<p><b>' + (h < 12 ? 'Manhã' : 'Tarde') + ', ' + pad(h) + 'h:</b> ' + w.short + ', ' + windStrength(q.k) + ', ' + q.k + ' km/h do ' + DIR_PT[q.wd] + '</p>'; }).join('') +
+    '<p>Orientação considerada da praia: voltada para o ' + faceName(s.face) + ' (' + s.face + '°). É uma medida aproximada.</p></div></div>';
+  $('#readout').innerHTML = '<b>' + when + '</b> · ' + fmt(sel.v) + ' m · ' + sel.p + ' s · vento ' + wi.short + ' ' + sel.k + ' km/h do ' + DIR_PT[sel.wd];
+
+  const wrap = $('#chartwrap');
+  const W = Math.max(480, Math.floor(wrap.clientWidth || 520)), H = 214, L = 54, R = 12, T = 18, PB = 160;
+  const sw = (W - L - R) / 16, x = h => L + sw / 2 + (h - 5) * sw;
+  const mx = pts.reduce((a, p) => p.v > a.v ? p : a), mn = pts.reduce((a, p) => p.v < a.v ? p : a);
+  const ymax = Math.max(1.5, Math.ceil(mx.v * 1.2 * 2) / 2), y = v => PB - v / ymax * (PB - T), step = ymax <= 2.5 ? 0.5 : 1;
+  let grid = '';
+  for (let t = 0; t <= ymax + 0.001; t += step) grid += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '"/><text class="axis" x="' + (L - 8) + '" y="' + (y(t) + 4).toFixed(1) + '" text-anchor="end">' + fmt(t) + ' m</text>';
+  const line = a => a.map((p, k) => (k ? 'L' : 'M') + x(p.h).toFixed(1) + ' ' + y(p.v).toFixed(1)).join(' ');
+  const split = isToday ? nh : 99, past = pts.filter(p => p.h <= split), fut = pts.filter(p => p.h >= split);
+  const area = line(pts) + ' L' + x(20).toFixed(1) + ' ' + PB + ' L' + x(5).toFixed(1) + ' ' + PB + ' Z';
+  const strip = pts.map(p => '<rect class="ws ws-' + windInfo(s, p.wd).cls + '" style="opacity:' + (0.2 + Math.min(p.k, 30) / 30 * 0.8).toFixed(2) + '" x="' + (x(p.h) - sw / 2 + 0.5).toFixed(1) + '" y="' + (PB + 10) + '" width="' + (sw - 1).toFixed(1) + '" height="8" rx="2"/>').join('');
+  let xl = '';
+  for (let h = 6; h <= 20; h += 2) xl += '<text class="axis" x="' + x(h).toFixed(1) + '" y="' + (PB + 38) + '" text-anchor="middle">' + pad(h) + 'h</text>';
+  const hits = pts.map(p => '<rect data-hour="' + p.h + '" x="' + (x(p.h) - sw / 2).toFixed(1) + '" y="' + T + '" width="' + sw.toFixed(1) + '" height="' + (PB - T + 22) + '" fill="transparent" style="cursor:pointer"/>').join('');
+  const mk = '<line class="mk" x1="' + x(sel.h).toFixed(1) + '" x2="' + x(sel.h).toFixed(1) + '" y1="' + T + '" y2="' + PB + '"/><circle class="dot" cx="' + x(sel.h).toFixed(1) + '" cy="' + y(sel.v).toFixed(1) + '" r="5"/>';
+  const nowMk = isToday ? '<line class="nowline" x1="' + x(nh).toFixed(1) + '" x2="' + x(nh).toFixed(1) + '" y1="' + T + '" y2="' + PB + '"/><text class="nowtxt" x="' + x(nh).toFixed(1) + '" y="11">agora</text>' : '';
+  $('#chart').innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Altura das ondas hora a hora em ' + s.name + ', de ' + fmt(mn.v) + ' a ' + fmt(mx.v) + ' metros. Os mesmos dados estão na tabela abaixo.">' +
+    grid + '<path class="area" d="' + area + '"/>' + (past.length > 1 ? '<path class="ln" d="' + line(past) + '"/>' : '') + (fut.length > 1 ? '<path class="ln f" d="' + line(fut) + '"/>' : '') +
+    nowMk + strip + '<text class="axis" x="' + (L - 8) + '" y="' + (PB + 18) + '" text-anchor="end">vento</text>' + xl + mk + hits + '</svg>';
+  $('#legend').innerHTML = '<span><i class="k"></i>' + (isToday ? 'Horas passadas (previsão do modelo)' : 'Altura das ondas (m)') + '</span>' + (isToday ? '<span><i class="k dash"></i>Próximas horas</span>' : '') +
+    '<span>Maior: ' + fmt(mx.v) + ' m às ' + pad(mx.h) + 'h</span><span>Menor: ' + fmt(mn.v) + ' m às ' + pad(mn.h) + 'h</span><span>Faixa inferior, vento por hora (cor mais forte = vento mais forte):</span><span><i class="sw t"></i>terral</span><span><i class="sw l"></i>lateral</span><span><i class="sw m"></i>maral</span>';
+}
+
+/* ---------- Roteamento e página ---------- */
+function parseRoute() {
+  const h = location.hash.slice(1);
+  if (h.startsWith('spot-')) return { name: 'spot', id: h.slice(5) };
+  return { name: ['regioes', 'spots', 'sobre'].includes(h) ? h : 'home' };
+}
+function render(scroll) {
+  const r = state.route = parseRoute();
+  const body = r.name === 'home' ? home() : r.name === 'regioes' ? regioes() : r.name === 'spots' ? spotsPage() : r.name === 'sobre' ? sobre() : spotPage(r.id);
+  $('#notice').innerHTML = (FEED.status === 'stale' ? stateBlock('stale') : '') +
+    '<div class="notice">' + ICON.info + '<span>Dados de exemplo. Os valores desta versão são fictícios e mostram como a plataforma funciona. A previsão real será conectada antes do lançamento.</span></div>';
+  $('#app').innerHTML = body;
+  $('#top').classList.toggle('nosearch', r.name === 'home');
+  paintHero();
+  if (r.name === 'home') { if (geo.status === 'idle') requestGeo(); else paintNear(); }
+  document.querySelectorAll('#nav a').forEach(a => {
+    const on = a.dataset.nav === (r.name === 'spot' ? 'spots' : r.name);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  if (scroll) window.scrollTo(0, 0);
+  paint();
+}
+window.addEventListener('hashchange', () => {
+  state.hour = null;
+  state.day = state.pendingDay !== null ? state.pendingDay : 0;
+  state.pendingDay = null;
+  $('#top').classList.remove('open'); $('#menu').setAttribute('aria-expanded', 'false');
+  render(true);
+});
+
+/* ---------- Busca ---------- */
+function matches(q) {
+  const n = norm(q.trim());
+  return SPOTS.filter(s => !n || norm(s.name + ' ' + s.city + ' ' + RG[s.region].name).includes(n)).slice(0, 6);
+}
+function showList(box) {
+  const input = box.querySelector('input'), list = box.querySelector('.slist'), res = matches(input.value);
+  list.innerHTML = res.length ? res.map((s, i) => '<a role="option" id="' + input.id + '-o' + i + '" href="#spot-' + s.id + '" aria-selected="' + (i === +(box.dataset.idx || 0)) + '"><span>' + s.name + '</span><span>' + s.city + '</span></a>').join('') : '<div class="empty" role="status">Não encontramos essa praia. Confira o nome ou tente outra localização.</div>';
+  list.hidden = false; input.setAttribute('aria-expanded', 'true');
+  return res;
+}
+function hideLists() { document.querySelectorAll('[data-search]').forEach(b => { b.querySelector('.slist').hidden = true; b.querySelector('input').setAttribute('aria-expanded', 'false'); }); }
+function goFirst(box) {
+  const res = matches(box.querySelector('input').value);
+  if (res.length) { location.hash = 'spot-' + res[Math.min(+(box.dataset.idx || 0), res.length - 1)].id; box.querySelector('input').value = ''; hideLists(); }
+  else showList(box);
+}
+document.addEventListener('input', e => { const b = e.target.closest('[data-search]'); if (b && e.target.matches('input')) { b.dataset.idx = 0; showList(b); } });
+document.addEventListener('focusin', e => { const b = e.target.closest('[data-search]'); if (b && e.target.matches('input')) showList(b); });
+document.addEventListener('keydown', e => {
+  const b = e.target.closest && e.target.closest('[data-search]');
+  if (b && e.target.matches('input')) {
+    const n = matches(e.target.value).length;
+    if (e.key === 'ArrowDown') { e.preventDefault(); b.dataset.idx = Math.min(n - 1, +(b.dataset.idx || 0) + 1); showList(b); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); b.dataset.idx = Math.max(0, +(b.dataset.idx || 0) - 1); showList(b); }
+    else if (e.key === 'Enter') { e.preventDefault(); goFirst(b); }
+    else if (e.key === 'Escape') hideLists();
+    return;
+  }
+  if (e.target.id === 'chartwrap' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault();
+    const cur = state.hour !== null ? state.hour : (state.day === 0 ? nowHour() : 12);
+    state.hour = clamp(cur + (e.key === 'ArrowRight' ? 1 : -1), 5, 20); paint();
+  }
+});
+
+/* ---------- Cliques ---------- */
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (!t.closest('[data-search]')) hideLists();
+  const sgo = t.closest('[data-sgo]'); if (sgo) { goFirst(sgo.closest('[data-search]')); return; }
+  const rd = t.closest('[data-radius]'); if (rd) { geo.radius = +rd.dataset.radius; paintNear(); return; }
+  if (t.closest('[data-geo]')) { geo.manual = false; requestGeo(); return; }
+  const hs = t.closest('[data-hero]'); if (hs) { state.heroSpot = hs.dataset.hero; paintHero(); return; }
+  if (t.closest('.slist a')) { hideLists(); const i = t.closest('[data-search]').querySelector('input'); i.value = ''; return; }
+  const go = t.closest('[data-go]');
+  if (go) { const [id, d] = go.dataset.go.split(':'); state.pendingDay = +d; if (location.hash === '#spot-' + id) { state.day = +d; state.hour = null; render(false); state.pendingDay = null; } else location.hash = 'spot-' + id; return; }
+  const dy = t.closest('[data-day]'); if (dy) { state.day = +dy.dataset.day; state.hour = null; render(false); return; }
+  const so = t.closest('[data-sort]'); if (so) { state.sort = so.dataset.sort; render(false); return; }
+  if (t.closest('[data-retry]')) { FEED.status = 'ok'; render(false); return; }
+  const hr = t.closest('[data-hour]'); if (hr) pickHour(hr);
+});
+document.addEventListener('change', e => {
+  if (e.target.id !== 'citysel' || !e.target.value) return;
+  const c = CITIES.find(x => x.n === e.target.value); if (!c) return;
+  geo.lat = c.lat; geo.lon = c.lon; geo.status = 'ok'; geo.manual = true; geo.label = c.n; paintNear();
+});
+function pickHour(el) { const h = +el.dataset.hour; if (h !== state.hour) { state.hour = h; paint(); } }
+document.addEventListener('pointerover', e => { const hr = e.target.closest && e.target.closest('[data-hour]'); if (hr) pickHour(hr); });
+window.addEventListener('resize', paint);
+
+/* ---------- Tema e menu ---------- */
+function syncTheme() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  $('#themeTxt').textContent = dark ? 'Tema claro' : 'Tema escuro';
+}
+$('#theme').addEventListener('click', () => {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+  syncTheme(); paint();
+});
+$('#menu').addEventListener('click', () => {
+  const open = $('#top').classList.toggle('open');
+  $('#menu').setAttribute('aria-expanded', String(open));
+});
+
+$('#s-head').outerHTML = searchBox('s-head', false).replace('<div class="search"', '<div class="search" style="grid-area:search"');
+render(false);
+syncTheme();
+</script>
+
+</body>
+</html>

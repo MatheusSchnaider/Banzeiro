@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<style>.bg{fill:#E9E3D6}.w{fill:none;stroke:#3D7777;stroke-width:22;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-color-scheme: dark){.bg{fill:#102C3A}.w{stroke:#E49A62}}</style>
+<rect class="bg" width="512" height="512" rx="112"/>
+<path class="w" d="M96 192q40-52 80 0t80 0t80 0t80 0"/><path class="w" d="M96 256q40-52 80 0t80 0t80 0t80 0"/><path class="w" d="M96 320q40-52 80 0t80 0t80 0t80 0"/>
+</svg>
