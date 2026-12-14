@@ -191,9 +191,10 @@ section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
 .wavestrip path { fill: var(--accent); }
 @keyframes drift { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .wavestrip svg { animation: none; } }
-.bgroups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.bgroups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
 .bgroup { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 16px 8px; min-width: 0; }
 .bg-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.bg-more { display: block; padding: 10px 0 6px; border-top: 1px solid var(--line); font: 600 13px var(--ui); color: var(--accent-text); }
 .bg-h span { font: 600 14px var(--ui); color: var(--muted); font-variant-numeric: tabular-nums; }
 .brow { display: grid; grid-template-columns: minmax(92px, 34%) minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); color: var(--fg); text-decoration: none; }
 .brow:hover .bn b { color: var(--accent-text); }
@@ -209,20 +210,6 @@ section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
 
 
 
-.heat { border-collapse: separate; border-spacing: 4px; width: 100%; font-variant-numeric: tabular-nums; }
-.heat th { font: 500 12px var(--ui); color: var(--muted); text-align: center; padding: 4px 0 6px; }
-.heat th small { display: block; font: 700 15px var(--ui); color: var(--fg); }
-.heat th.today small { color: var(--accent-text); }
-.heat thead th:first-child, .heat tbody th { text-align: left; padding-right: 8px; }
-.heat tbody th { font: 600 13px var(--ui); color: var(--fg); white-space: nowrap; }
-.heat td { padding: 0; }
-.cell { width: 100%; min-height: 46px; border: 0; border-radius: 10px; font: 700 14px var(--ui); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
-.cell small { font: 500 10px var(--ui); opacity: .85; }
-.cell:hover { outline: 2px solid var(--fg); outline-offset: -2px; }
-@media (max-width: 520px) { .heat { border-spacing: 2px; } .cell { font-size: 12px; min-height: 40px; } .cell small { display: none; } .heat tbody th { font-size: 12px; padding-right: 4px; } }
-.heatleg { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 12px; color: var(--muted); }
-.heatleg i { display: block; height: 10px; width: 160px; max-width: 40%; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--accent)); border: 1px solid var(--line); }
-.heatbox { padding: 12px 12px 14px; }
 
 /* Pico perto de você */
 .near { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 24px; align-items: center; }
@@ -645,18 +632,20 @@ function spotCard(s) {
 }
 
 /* ---------- Páginas ---------- */
-const state = { route: { name: 'home' }, day: 0, hour: null, sort: 'regiao', pendingDay: null, heroSpot: 'joaquina', layer: 'sat' };
+const state = { route: { name: 'home' }, day: 0, hour: null, sort: 'regiao', heroSpot: 'joaquina', layer: 'sat' };
 
 function barGroups() {
   return REGIONS.map(r => {
     const pts = r.spots.map(id => atNow(SP[id])), lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
-    const rows = r.spots.map(id => {
+    const top = [...r.spots].sort((a, b) => atNow(SP[b]).v - atNow(SP[a]).v).slice(0, 2);
+    const rows = top.map(id => {
       const s = SP[id], n = atNow(s);
       return '<a class="brow" href="#spot-' + id + '" aria-label="' + s.name + ', ' + fmt(n.v) + ' metros, período ' + n.p + ' segundos, vento ' + n.k + ' quilômetros por hora">' +
         '<span class="bn"><b>' + s.name + '</b><span>' + n.p + ' s · ' + n.k + ' km/h · ' + windInfo(s, n.wdeg).short + '</span></span>' +
         '<span class="track"><span class="fill" style="width:' + Math.round(clamp(n.v / 3.5, 0.04, 1) * 100) + '%"></span></span><span class="bv">' + fmt(n.v) + ' m</span></a>';
     }).join('');
-    return '<div class="bgroup"><div class="bg-h"><h3>' + r.name + '</h3><span>' + (lo === hi ? fmt(lo) : fmt(lo) + '–' + fmt(hi)) + ' m</span></div>' + rows + '</div>';
+    return '<div class="bgroup"><div class="bg-h"><h3>' + r.name + '</h3><span>' + (lo === hi ? fmt(lo) : fmt(lo) + '–' + fmt(hi)) + ' m</span></div>' + rows +
+      (r.spots.length > top.length ? '<a class="bg-more" href="#regioes">Ver as ' + r.spots.length + ' praias</a>' : '') + '</div>';
   }).join('');
 }
 const short = s => s.name === 'Praia Grande' ? s.name : s.name.replace(/^Praia (d[aoe] )?/, '');
@@ -692,23 +681,13 @@ function paintHero() {
     '<div class="hc-chart" aria-live="polite">' + svg + '<div class="hc-x">' + xl + '</div></div></div>' +
     '<div class="hc-foot"><span>Maior: ' + fmt(mx.v) + ' m às ' + pad(mx.h) + 'h · Menor: ' + fmt(mn.v) + ' m às ' + pad(mn.h) + 'h</span><a href="#spot-' + s.id + '">Ver previsão completa</a></div>' + waves;
 }
-function heatmap() {
-  const hdr = '<tr><th scope="col">Altura máx. (m)</th>' + dates.map((d, i) => '<th scope="col" class="' + (i === 0 ? 'today' : '') + '">' + dayShort(i) + '<small>' + d.getDate() + '</small></th>').join('') + '</tr>';
-  const rows = SPOTS.map(sp => '<tr><th scope="row">' + short(sp) + '</th>' + dates.map((d, i) => {
-    const v = dayMax(sp, i), r = clamp(v / 3.5, 0, 1), pc = Math.round(12 + r * 78);
-    return '<td><button type="button" class="cell" style="background:color-mix(in srgb, var(--accent) ' + pc + '%, var(--surface));color:var(--' + (r > 0.5 ? 'on-accent' : 'fg') + ')" data-go="' + sp.id + ':' + i + '" aria-label="' + sp.name + ', ' + dayLong(i) + ', ' + fmt(v) + ' metros">' + fmt(v) + '<small>m</small></button></td>';
-  }).join('') + '</tr>').join('');
-  return '<div class="card heatbox"><div class="tablewrap" style="border:0;background:transparent"><table class="heat"><caption class="sr">Altura máxima prevista por dia e por praia, em metros</caption><thead>' + hdr + '</thead><tbody>' + rows + '</tbody></table></div>' +
-    '<div class="heatleg"><span>0 m</span><i></i><span>3,5 m ou mais</span></div></div>';
-}
 function home() {
   const nh = nowHour();
   return '<section class="herogrid"><div class="hero"><span class="label">Previsão de ondas · Santa Catarina</span><h1>Encontre seu próximo pico.</h1>' +
     '<p class="lead">Previsão, ondas e condições do mar para quem vive o surf.</p>' + searchBox('s-hero', true) +
     '<div class="quick">' + FEATURED.map(id => '<a href="#spot-' + id + '">' + short(SP[id]) + '</a>').join('') + '<a href="#mapa">Todas as ' + SPOTS.length + ' praias</a></div></div><div class="hero-card" id="herocard"></div></section>' +
     '<section><h2>Melhor pico perto de você</h2><p class="sub">Ondas agora nos picos num raio de 50 a 100 km de onde você está.</p><div id="near"></div></section>' +
-    '<section><h2>Condições gerais do mar</h2><p class="sub">Altura das ondas agora, às ' + pad(nh) + 'h (horário de Brasília), por região. Todas as barras usam a mesma escala, de 0 a 3,5 m.</p>' + gate(() => '<div class="bgroups">' + barGroups() + '</div>') + '</section>' +
-    '<section><h2>Próximos dias</h2><p class="sub">Altura máxima prevista em cada dia. Quanto mais forte a cor, maior a onda. Toque em um valor para abrir o dia na praia.</p>' + gate(heatmap) + '</section>' +
+    '<section><h2>Condições gerais do mar</h2><p class="sub">Ondas agora, às ' + pad(nh) + 'h. Em cada região, as duas praias com mais onda e a faixa de altura de todas.</p>' + gate(() => '<div class="bgroups">' + barGroups() + '</div>') + '</section>' +
     '<section><h2>Explorar por estado</h2><p class="sub">O piloto começa por Santa Catarina. Outros estados entram aos poucos.</p>' +
     '<div class="cards"><a class="region" href="#regioes"><div class="nm">Santa Catarina</div><div class="rrows"><span>' + REGIONS.length + ' regiões · ' + SPOTS.length + ' praias</span></div><span class="cta">Ver regiões</span></a>' +
     '<a class="region" href="#mapa"><div class="nm">Mapa das praias</div><div class="rrows"><span>Imagem de satélite com todos os picos</span></div><span class="cta">Abrir o mapa</span></a></div></section>';
@@ -781,7 +760,7 @@ function paintNear() {
   }
   const rank = [...inR].sort((a, b) => b.n.v - a.n.v || a.n.k - b.n.k);
   const best = rank[0], bs = best.s, bn = best.n, nh = nowHour();
-  const others = rank.slice(1).map(x => '<a href="#spot-' + x.s.id + '"><span>' + x.s.name + '</span><span>a ' + x.d + ' km</span><b>' + fmt(x.n.v) + ' m</b></a>').join('');
+  const others = rank.slice(1, 4).map(x => '<a href="#spot-' + x.s.id + '"><span>' + x.s.name + '</span><span>a ' + x.d + ' km</span><b>' + fmt(x.n.v) + ' m</b></a>').join('');
   el.innerHTML = chips + '<div class="card near"><div class="near-l"><span class="label">Em até ' + R + ' km de ' + geo.label + ' · a ' + best.d + ' km</span>' +
     '<a class="nm" href="#spot-' + bs.id + '">' + bs.name + '</a><div class="ct">' + bs.city + ' · ' + RG[bs.region].name + '</div>' +
     '<div class="hc-val">' + fmt(bn.v) + '<span class="u">m</span></div>' +
@@ -1053,8 +1032,7 @@ function render(scroll) {
 }
 window.addEventListener('hashchange', () => {
   state.hour = null;
-  state.day = state.pendingDay !== null ? state.pendingDay : 0;
-  state.pendingDay = null;
+  state.day = 0;
   $('#top').classList.remove('open'); $('#menu').setAttribute('aria-expanded', 'false');
   render(true);
 });
@@ -1103,8 +1081,6 @@ document.addEventListener('click', e => {
   const rd = t.closest('[data-radius]'); if (rd) { geo.radius = +rd.dataset.radius; paintNear(); return; }
   if (t.closest('[data-geo]')) { geo.manual = false; requestGeo(); return; }
   if (t.closest('.slist a')) { hideLists(); const i = t.closest('[data-search]').querySelector('input'); i.value = ''; return; }
-  const go = t.closest('[data-go]');
-  if (go) { const [id, d] = go.dataset.go.split(':'); state.pendingDay = +d; if (location.hash === '#spot-' + id) { state.day = +d; state.hour = null; render(false); state.pendingDay = null; } else location.hash = 'spot-' + id; return; }
   const pk = t.closest('[data-pick]'); if (pk) { const [d, h] = pk.dataset.pick.split(':').map(Number); state.day = d; state.hour = h; render(false); $('#hourlab').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const dy = t.closest('[data-day]'); if (dy) { state.day = +dy.dataset.day; state.hour = null; render(false); return; }
   const so = t.closest('[data-sort]'); if (so) { state.sort = so.dataset.sort; render(false); return; }
