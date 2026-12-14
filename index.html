@@ -109,7 +109,7 @@ h3 { font-weight: 600; font-size: 19px; line-height: 1.25; }
 .slist a:hover, .slist a[aria-selected="true"] { background: var(--bg); }
 .slist .empty { padding: 12px; color: var(--muted); font-size: 14px; }
 
-/* Aviso de dados de exemplo e estados */
+/* Avisos e estados */
 .notice, .state { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; margin-top: 16px; background: var(--surface); }
 .notice svg, .state svg { flex: none; margin-top: 2px; }
 .notice { color: var(--muted); }
@@ -234,6 +234,8 @@ section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
 .others a span:nth-child(2) { color: var(--muted); }
 .others a b { font: 700 14px var(--ui); }
 .geoform { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.herosel { display: flex; align-items: center; gap: 10px; }
+.herosel select { height: 38px; min-width: 0; flex: 1; max-width: 340px; border: 1px solid var(--edge); background: var(--surface); color: var(--fg); border-radius: 10px; padding: 0 10px; font: 600 14px var(--ui); }
 .geoform select { height: 40px; min-width: 200px; border: 1px solid var(--edge); background: var(--surface); color: var(--fg); border-radius: 10px; padding: 0 10px; font: 500 14px var(--text); }
 .chartnote { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
 
@@ -373,36 +375,50 @@ footer p { margin: 4px 0 0; }
 
   <footer>
     <div><div class="sig">BANZEIRO</div><p>O mar não para.</p><p>Previsão, ondas e condições do mar para quem vive o surf.</p></div>
-    <div><b>Fontes e metodologia</b><p>Esta versão usa dados de exemplo. A fonte real da previsão será indicada em cada praia, com modelo e horário de atualização.</p><p><a href="#sobre">Como interpretar os dados</a></p></div>
+    <div><b>Fontes e metodologia</b><p>Previsão de ondas, vento e temperatura da água: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt_BR" target="_blank" rel="noopener">CC BY 4.0</a>. Modelo de ondas MFWAM, da Météo-France.</p><p><a href="#sobre">Como interpretar os dados</a></p></div>
     <div><b>Projeto</b><p>Piloto no litoral de Santa Catarina.</p><p>Contato: em breve.</p><p>A previsão é uma estimativa e pode mudar conforme as condições locais.</p></div>
   </footer>
 </div>
 
 <script>
-/* ---------- Dados de exemplo ---------- */
+/* ---------- Praias ---------- */
 const REGIONS = [
-  { id: 'litoral-norte', name: 'Litoral Norte', spots: ['brava'] },
-  { id: 'grande-florianopolis', name: 'Grande Florianópolis', spots: ['joaquina', 'mole', 'campeche'] },
-  { id: 'litoral-sul', name: 'Litoral Sul', spots: ['silveira', 'rosa'] }
+  { id: 'litoral-norte', name: 'Litoral Norte', spots: ['barra-do-sai', 'itapema-do-norte', 'prainha-sfs', 'praia-grande-sfs', 'barra-do-itapocu', 'praia-do-sol', 'itajuba', 'gravata', 'brava'] },
+  { id: 'costa-esmeralda', name: 'Costa Esmeralda', spots: ['quatro-ilhas', 'mariscal'] },
+  { id: 'grande-florianopolis', name: 'Grande Florianópolis', spots: ['santinho', 'mocambique', 'mole', 'joaquina', 'campeche', 'guarda-do-embau'] },
+  { id: 'litoral-sul', name: 'Litoral Sul', spots: ['gamboa', 'silveira', 'ferrugem', 'rosa', 'vila-imbituba'] }
 ];
+/* lat/lon: ponto na areia (OpenStreetMap). sea: célula do modelo de ondas com dados mais próxima da praia.
+   face: direção para a qual a praia está voltada, em graus. É aproximada e será revisada pico a pico. */
 const SPOTS = [
-  { id: 'brava', face: 85, lat: -26.947, lon: -48.628, name: 'Praia Brava', city: 'Itajaí', region: 'litoral-norte', f: 0.8, o: 0.4 },
-  { id: 'joaquina', face: 95, lat: -27.629, lon: -48.449, name: 'Joaquina', city: 'Florianópolis', region: 'grande-florianopolis', f: 1.0, o: 1.1 },
-  { id: 'mole', face: 90, lat: -27.604, lon: -48.433, name: 'Praia Mole', city: 'Florianópolis', region: 'grande-florianopolis', f: 0.95, o: 2.0 },
-  { id: 'campeche', face: 100, lat: -27.678, lon: -48.479, name: 'Campeche', city: 'Florianópolis', region: 'grande-florianopolis', f: 1.05, o: 2.9 },
-  { id: 'silveira', face: 110, lat: -28.033, lon: -48.615, name: 'Silveira', city: 'Garopaba', region: 'litoral-sul', f: 1.0, o: 3.7 },
-  { id: 'rosa', face: 115, lat: -28.130, lon: -48.641, name: 'Praia do Rosa', city: 'Imbituba', region: 'litoral-sul', f: 1.1, o: 4.6 }
+  { id: 'barra-do-sai', name: 'Barra do Saí', city: 'Itapoá', region: 'litoral-norte', lat: -26.0318, lon: -48.6083, face: 100, sea: [-25.958336, -48.541656] },
+  { id: 'itapema-do-norte', name: 'Itapema do Norte', city: 'Itapoá', region: 'litoral-norte', lat: -26.0695, lon: -48.6073, face: 100, sea: [-25.958336, -48.541656] },
+  { id: 'prainha-sfs', name: 'Prainha', city: 'São Francisco do Sul', region: 'litoral-norte', lat: -26.2355, lon: -48.5015, face: 110, sea: [-26.208336, -48.45833] },
+  { id: 'praia-grande-sfs', name: 'Praia Grande', city: 'São Francisco do Sul', region: 'litoral-norte', lat: -26.2927, lon: -48.5373, face: 105, sea: [-26.208336, -48.541656] },
+  { id: 'barra-do-itapocu', name: 'Barra do Itapocu', city: 'Balneário Barra do Sul', region: 'litoral-norte', lat: -26.5536, lon: -48.6536, face: 100, sea: [-26.541668, -48.541656] },
+  { id: 'praia-do-sol', name: 'Praia do Sol', city: 'Barra Velha', region: 'litoral-norte', lat: -26.6772, lon: -48.6885, face: 90, sea: [-26.708336, -48.541656] },
+  { id: 'itajuba', name: 'Praia de Itajubá', city: 'Barra Velha', region: 'litoral-norte', lat: -26.6950, lon: -48.6840, face: 95, sea: [-26.708336, -48.541656] },
+  { id: 'gravata', name: 'Praia do Gravatá', city: 'Navegantes', region: 'litoral-norte', lat: -26.8419, lon: -48.6312, face: 90, sea: [-26.875, -48.541656] },
+  { id: 'brava', name: 'Praia Brava', city: 'Itajaí', region: 'litoral-norte', lat: -26.9487, lon: -48.6289, face: 80, sea: [-26.958336, -48.541656] },
+  { id: 'quatro-ilhas', name: 'Quatro Ilhas', city: 'Bombinhas', region: 'costa-esmeralda', lat: -27.1569, lon: -48.4849, face: 70, sea: [-27.208336, -48.45833] },
+  { id: 'mariscal', name: 'Praia de Mariscal', city: 'Bombinhas', region: 'costa-esmeralda', lat: -27.1774, lon: -48.4998, face: 100, sea: [-27.208336, -48.45833] },
+  { id: 'santinho', name: 'Praia do Santinho', city: 'Florianópolis', region: 'grande-florianopolis', lat: -27.4584, lon: -48.3750, face: 60, sea: [-27.458336, -48.374985] },
+  { id: 'mocambique', name: 'Praia do Moçambique', city: 'Florianópolis', region: 'grande-florianopolis', lat: -27.5241, lon: -48.4172, face: 75, sea: [-27.541668, -48.374985] },
+  { id: 'mole', name: 'Praia Mole', city: 'Florianópolis', region: 'grande-florianopolis', lat: -27.6034, lon: -48.4370, face: 80, sea: [-27.625, -48.45833] },
+  { id: 'joaquina', name: 'Praia da Joaquina', city: 'Florianópolis', region: 'grande-florianopolis', lat: -27.6343, lon: -48.4544, face: 100, sea: [-27.625, -48.45833] },
+  { id: 'campeche', name: 'Praia do Campeche', city: 'Florianópolis', region: 'grande-florianopolis', lat: -27.6859, lon: -48.4805, face: 110, sea: [-27.708336, -48.45833] },
+  { id: 'guarda-do-embau', name: 'Guarda do Embaú', city: 'Palhoça', region: 'grande-florianopolis', lat: -27.9070, lon: -48.5900, face: 120, sea: [-28.041668, -48.541656] },
+  { id: 'gamboa', name: 'Praia da Gamboa', city: 'Garopaba', region: 'litoral-sul', lat: -27.9531, lon: -48.6249, face: 110, sea: [-28.041668, -48.541656] },
+  { id: 'silveira', name: 'Praia da Silveira', city: 'Garopaba', region: 'litoral-sul', lat: -28.0397, lon: -48.6089, face: 100, sea: [-28.041668, -48.541656] },
+  { id: 'ferrugem', name: 'Praia da Ferrugem', city: 'Garopaba', region: 'litoral-sul', lat: -28.0784, lon: -48.6282, face: 120, sea: [-28.041668, -48.541656] },
+  { id: 'rosa', name: 'Praia do Rosa', city: 'Imbituba', region: 'litoral-sul', lat: -28.1295, lon: -48.6417, face: 120, sea: [-28.208336, -48.624985] },
+  { id: 'vila-imbituba', name: 'Praia da Vila', city: 'Imbituba', region: 'litoral-sul', lat: -28.2801, lon: -48.6912, face: 110, sea: [-28.291668, -48.624985] }
 ];
+const FEATURED = ['joaquina', 'mole', 'campeche', 'guarda-do-embau', 'silveira', 'rosa', 'prainha-sfs', 'brava'];
 const SP = Object.fromEntries(SPOTS.map(s => [s.id, s]));
 const RG = Object.fromEntries(REGIONS.map(r => [r.id, r]));
-const SWELL = [
-  { h: 1.5, p: 11, d: 'SE' }, { h: 1.9, p: 12, d: 'S' }, { h: 2.4, p: 13, d: 'S' },
-  { h: 2.1, p: 12, d: 'SE' }, { h: 1.6, p: 10, d: 'E' }, { h: 1.2, p: 9, d: 'NE' }, { h: 1.0, p: 8, d: 'NE' }
-];
-const WIND_AM = [{ d: 'SW', k: 9 }, { d: 'W', k: 14 }, { d: 'NW', k: 8 }, { d: 'W', k: 6 }, { d: 'N', k: 10 }, { d: 'NE', k: 12 }, { d: 'NE', k: 15 }];
-const WIND_PM = [{ d: 'NE', k: 18 }, { d: 'N', k: 16 }, { d: 'NE', k: 14 }, { d: 'E', k: 12 }, { d: 'NE', k: 20 }, { d: 'E', k: 22 }, { d: 'E', k: 24 }];
-/* Estado da fonte: 'ok' | 'loading' | 'error' | 'stale'. A integração real preenche source, model e updated. */
-const FEED = { status: 'ok', source: 'Dados de exemplo', model: null, updated: null };
+/* Estado da fonte: 'loading' | 'ok' | 'stale' | 'error'. */
+const FEED = { status: 'loading', source: 'Open-Meteo', model: 'Ondas: MFWAM (Météo-France), grade de cerca de 9 km. Temperatura da água e vento: seleção automática de modelos da Open-Meteo.', updated: null };
 
 const DIR_DEG = { N: 0, NE: 45, E: 90, SE: 135, S: 180, SW: 225, W: 270, NW: 315 };
 const DIR_NAME = { N: 'norte', NE: 'nordeste', E: 'leste', SE: 'sudeste', S: 'sul', SW: 'sudoeste', W: 'oeste', NW: 'noroeste' };
@@ -414,26 +430,68 @@ const r1 = n => Math.round(n * 10) / 10;
 const fmt = n => n.toFixed(1).replace('.', ',');
 const pad = n => String(n).padStart(2, '0');
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const nowHour = () => clamp(new Date().getHours(), 5, 20);
-const base = new Date();
-const dates = Array.from({ length: 7 }, (_, i) => new Date(base.getTime() + i * 864e5));
+const TZ = 'America/Sao_Paulo', NDAYS = 7, H0 = 5, H1 = 20;
+const tzParts = d => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
+const nowHour = () => clamp(+tzParts(new Date()).hour, H0, H1);
+const dayKeys = (() => { const t = tzParts(new Date()), d0 = Date.UTC(+t.year, +t.month - 1, +t.day, 12); return Array.from({ length: NDAYS }, (_, i) => new Date(d0 + i * 864e5).toISOString().slice(0, 10)); })();
+const dates = dayKeys.map(k => new Date(k + 'T12:00:00'));
 const dayShort = i => i === 0 ? 'Hoje' : dates[i].toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
 const dayLong = i => dates[i].toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 
-const cache = {};
-function hourData(s, i) {
-  const key = s.id + i;
-  if (cache[key]) return cache[key];
-  const S = SWELL[i], mid = S.h * s.f * (1 + 0.07 * Math.sin(i * 1.9 + s.o));
-  const trend = (SWELL[Math.min(i + 1, 6)].h - S.h) / S.h * 0.5;
-  const pts = [];
-  for (let h = 5; h <= 20; h++) {
-    const v = Math.max(0.2, r1(mid * (1 + 0.16 * Math.sin(h * 0.55 + s.o + i * 0.8) + trend * (h - 12) / 8)));
-    const w = h < 12 ? WIND_AM[i] : WIND_PM[i];
-    const k = Math.max(3, Math.round(w.k + 2 * Math.sin(h * 1.3 + s.o)));
-    pts.push({ h, v, p: Math.max(6, S.p + Math.round(Math.sin(h * 0.4 + s.o))), sh: r1(v * 0.85), sd: S.d, k, g: Math.round(k * 1.4 + 1), wd: w.d });
-  }
-  return (cache[key] = pts);
+/* ---------- Previsão real (Open-Meteo) ---------- */
+const OM = { marine: 'https://marine-api.open-meteo.com/v1/marine', wind: 'https://api.open-meteo.com/v1/forecast' };
+const STORE = 'banzeiro-previsao-v1', FRESH = 36e5, KEEP = 24 * 36e5;
+let DATA = null;
+const toCode = d => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((d % 360) + 360) % 360) / 45) % 8];
+const hourData = (s, i) => DATA.spots[s.id][dayKeys[i]];
+const complete = d => !!(d && d.spots && SPOTS.every(s => d.spots[s.id] && dayKeys.every(k => (d.spots[s.id][k] || []).length === H1 - H0 + 1)));
+async function getJSON(url, params) {
+  const r = await fetch(url + '?' + new URLSearchParams(params));
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  return Array.isArray(j) ? j : [j];
+}
+async function fetchForecast() {
+  const cells = [...new Set(SPOTS.map(s => s.sea.join(',')))].map(c => c.split(',').map(Number));
+  const [marine, wind] = await Promise.all([
+    getJSON(OM.marine, { latitude: cells.map(c => c[0]).join(','), longitude: cells.map(c => c[1]).join(','), timezone: TZ, forecast_days: NDAYS,
+      hourly: 'wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,swell_wave_direction,sea_surface_temperature' }),
+    getJSON(OM.wind, { latitude: SPOTS.map(s => s.lat).join(','), longitude: SPOTS.map(s => s.lon).join(','), timezone: TZ, forecast_days: NDAYS, cell_selection: 'nearest', wind_speed_unit: 'kmh',
+      hourly: 'wind_speed_10m,wind_direction_10m,wind_gusts_10m' })
+  ]);
+  const spots = {};
+  SPOTS.forEach((s, si) => {
+    const m = marine[cells.findIndex(c => c.join(',') === s.sea.join(','))].hourly, w = wind[si].hourly, wi = {};
+    w.time.forEach((t, j) => { wi[t] = j; });
+    const days = spots[s.id] = {};
+    m.time.forEach((t, i) => {
+      const h = +t.slice(11, 13), j = wi[t];
+      if (h < H0 || h > H1 || j === undefined || m.wave_height[i] == null || w.wind_speed_10m[j] == null) return;
+      const sdeg = Math.round(m.swell_wave_direction[i] ?? m.wave_direction[i] ?? 0), wdeg = Math.round(w.wind_direction_10m[j] ?? 0), k = Math.round(w.wind_speed_10m[j]);
+      (days[t.slice(0, 10)] = days[t.slice(0, 10)] || []).push({
+        h, v: r1(m.wave_height[i]), p: Math.round(m.wave_period[i] ?? 0), sh: r1(m.swell_wave_height[i] ?? 0), sp: Math.round(m.swell_wave_period[i] ?? m.wave_period[i] ?? 0),
+        sdeg, sd: toCode(sdeg), k, g: Math.round(w.wind_gusts_10m[j] ?? k), wdeg, wd: toCode(wdeg), t: m.sea_surface_temperature[i] == null ? null : r1(m.sea_surface_temperature[i])
+      });
+    });
+  });
+  return { fetched: Date.now(), spots };
+}
+function readStore() { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } }
+function writeStore(d) { try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (e) { /* sem espaço ou modo privado: segue sem guardar */ } }
+function useData(d, status) {
+  DATA = d; FEED.status = status;
+  const t = tzParts(new Date(d.fetched)), today = tzParts(new Date());
+  FEED.updated = (t.day === today.day ? 'hoje' : t.day + '/' + t.month) + ' às ' + t.hour + ':' + t.minute + ' (horário de Brasília)';
+}
+let loadingP = null;
+function loadForecast(force) {
+  const saved = readStore(), ok = complete(saved);
+  if (!force && ok && Date.now() - saved.fetched < FRESH) { useData(saved, 'ok'); return Promise.resolve(false); }
+  if (loadingP) return loadingP;
+  return (loadingP = fetchForecast()
+    .then(d => { if (!complete(d)) throw new Error('previsão incompleta'); writeStore(d); useData(d, 'ok'); })
+    .catch(() => { if (ok && Date.now() - saved.fetched < KEEP) useData(saved, 'stale'); else { DATA = null; FEED.status = 'error'; } })
+    .then(() => { loadingP = null; return true; }));
 }
 const dayMax = (s, i) => Math.max(...hourData(s, i).map(p => p.v));
 const COMP8 = ['norte', 'nordeste', 'leste', 'sudeste', 'sul', 'sudoeste', 'oeste', 'noroeste'];
@@ -446,8 +504,8 @@ const WIND_TYPES = {
   maral_lat: ['Maral lateral', 'Sopra do mar para a terra, em diagonal. Tende a deixar a superfície mais mexida.', 'm'],
   maral: ['Maral', 'Sopra do mar para a terra, de frente para a praia. Tende a deixar o mar mais mexido.', 'm']
 };
-function windInfo(s, code) {
-  const a = Math.abs(DIR_DEG[code] - s.face), diff = Math.min(a, 360 - a);
+function windInfo(s, deg) {
+  const a = Math.abs(deg - s.face), diff = Math.min(a, 360 - a);
   const key = diff > 150 ? 'terral' : diff > 120 ? 'terral_lat' : diff > 60 ? 'lateral' : diff > 30 ? 'maral_lat' : 'maral';
   const w = WIND_TYPES[key];
   return { key, label: w[0], short: w[0].toLowerCase(), desc: w[1], cls: w[2] };
@@ -461,6 +519,7 @@ const ICON = {
   wave: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 9q5-6 10 0t10 0M2 16q5-6 10 0t10 0"/></svg>',
   clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   swell: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h10M4 13h14M4 18h10"/></svg>',
+  temp: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg>',
   wind: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3"/></svg>'
 };
 function spark(pts, nowH) {
@@ -470,8 +529,8 @@ function spark(pts, nowH) {
   const ni = Math.max(0, pts.findIndex(p => p.h === nowH));
   return '<svg class="spark" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><path class="a" d="' + d + ' L' + x(pts.length - 1) + ' ' + H + ' L' + x(0) + ' ' + H + ' Z"/><path class="l" d="' + d + '"/><circle cx="' + x(ni).toFixed(1) + '" cy="' + y(pts[ni].v).toFixed(1) + '" r="3.5"/></svg>';
 }
-function compass(code, label) {
-  const travel = (DIR_DEG[code] + 180) % 360;
+function compass(deg, label) {
+  const travel = (deg + 180) % 360;
   return '<svg class="compass" viewBox="0 0 100 100" role="img" aria-label="' + label + '"><circle class="cring" cx="50" cy="50" r="36"/>' +
     '<text class="axis" x="50" y="12" text-anchor="middle">N</text><text class="axis" x="50" y="97" text-anchor="middle">S</text>' +
     '<text class="axis" x="92" y="54" text-anchor="middle">L</text><text class="axis" x="8" y="54" text-anchor="middle">O</text>' +
@@ -481,14 +540,14 @@ function stateBlock(kind) {
   const T = {
     nodata: ['Previsão indisponível para este horário.', 'Tente novamente mais tarde.'],
     error: ['Não foi possível carregar a previsão.', 'Tente novamente em instantes.'],
-    stale: ['Dados desatualizados.', 'A última atualização é mais antiga que o esperado. Consulte o horário da previsão.'],
+    stale: ['Dados desatualizados.', 'Não conseguimos buscar a previsão nova. Estes dados foram buscados ' + FEED.updated + '.'],
     notfound: ['Não encontramos essa praia.', 'Confira o nome ou tente outra localização.']
   }[kind];
   return '<div class="state ' + kind + '" role="status">' + ICON.info + '<div><b>' + T[0] + '</b><span>' + T[1] + '</span></div>' +
     (kind === 'error' ? '<button class="btn" type="button" data-retry>Tentar novamente</button>' : '') + '</div>';
 }
 const skeleton = n => '<div class="cards" aria-busy="true" aria-label="Carregando">' + Array.from({ length: n }, () => '<div class="skel"></div>').join('') + '</div>';
-const gate = html => FEED.status === 'loading' ? skeleton(3) : FEED.status === 'error' ? stateBlock('error') : html;
+const gate = f => FEED.status === 'loading' ? skeleton(3) : FEED.status === 'error' || !DATA ? stateBlock('error') : f();
 
 function searchBox(id, hero) {
   return '<div class="search" data-search>' +
@@ -501,7 +560,7 @@ function spotCard(s) {
   const pts = hourData(s, 0), n = atNow(s), nh = nowHour();
   return '<a class="spot" href="#spot-' + s.id + '" aria-label="Ver previsão completa de ' + s.name + '">' +
     '<div class="top2"><div><div class="nm">' + s.name + '</div><div class="ct">' + s.city + ' · ' + RG[s.region].name + '</div></div>' + spark(pts, nh) + '</div>' +
-    '<div><div class="val">' + fmt(n.v) + '<span class="u">m</span></div><div class="meta">' + n.p + ' s · ' + n.k + ' km/h ' + windInfo(s, n.wd).short + ' · agora, ' + pad(nh) + 'h</div></div>' +
+    '<div><div class="val">' + fmt(n.v) + '<span class="u">m</span></div><div class="meta">' + n.p + ' s · ' + n.k + ' km/h ' + windInfo(s, n.wdeg).short + ' · agora, ' + pad(nh) + 'h</div></div>' +
     '<span class="cta">Ver previsão completa</span></a>';
 }
 
@@ -514,13 +573,13 @@ function barGroups() {
     const rows = r.spots.map(id => {
       const s = SP[id], n = atNow(s);
       return '<a class="brow" href="#spot-' + id + '" aria-label="' + s.name + ', ' + fmt(n.v) + ' metros, período ' + n.p + ' segundos, vento ' + n.k + ' quilômetros por hora">' +
-        '<span class="bn"><b>' + s.name + '</b><span>' + n.p + ' s · ' + n.k + ' km/h · ' + windInfo(s, n.wd).short + '</span></span>' +
+        '<span class="bn"><b>' + s.name + '</b><span>' + n.p + ' s · ' + n.k + ' km/h · ' + windInfo(s, n.wdeg).short + '</span></span>' +
         '<span class="track"><span class="fill" style="width:' + Math.round(clamp(n.v / 3.5, 0.04, 1) * 100) + '%"></span></span><span class="bv">' + fmt(n.v) + ' m</span></a>';
     }).join('');
     return '<div class="bgroup"><div class="bg-h"><h3>' + r.name + '</h3><span>' + (lo === hi ? fmt(lo) : fmt(lo) + '–' + fmt(hi)) + ' m</span></div>' + rows + '</div>';
   }).join('');
 }
-const short = s => s.name.replace('Praia do ', '').replace('Praia ', '');
+const short = s => s.name === 'Praia Grande' ? s.name : s.name.replace(/^Praia (d[aoe] )?/, '');
 function wavePath(a, y0) {
   return 'M0 ' + y0 + ' q30 -' + a + ' 60 0' + ' t60 0'.repeat(7) + ' V64 H0 Z';
 }
@@ -546,9 +605,10 @@ function paintHero() {
     '<svg viewBox="0 0 480 64" preserveAspectRatio="none"><path d="' + wavePath(a * 0.8, 30) + '"/></svg>' +
     '<svg viewBox="0 0 480 64" preserveAspectRatio="none"><path d="' + wavePath(a * 0.65, 40) + '"/></svg>' +
     '<svg viewBox="0 0 480 64" preserveAspectRatio="none"><path d="' + wavePath(a * 0.5, 50) + '"/></svg></div>';
-  el.innerHTML = '<div class="hc-in"><div class="tabs" role="group" aria-label="Escolha a praia">' + SPOTS.map(p => '<button class="tab" type="button" data-hero="' + p.id + '" aria-pressed="' + (p.id === s.id) + '">' + short(p) + '</button>').join('') + '</div>' +
+  el.innerHTML = '<div class="hc-in"><div class="herosel"><label class="label" for="herosel">Praia</label><select id="herosel">' +
+    REGIONS.map(r => '<optgroup label="' + r.name + '">' + r.spots.map(id => '<option value="' + id + '"' + (id === s.id ? ' selected' : '') + '>' + SP[id].name + ' · ' + SP[id].city + '</option>').join('') + '</optgroup>').join('') + '</select></div>' +
     '<div class="hc-main"><div><div class="label">Agora, ' + pad(nh) + 'h · ' + s.city + '</div><div class="hc-val">' + fmt(n.v) + '<span class="u">m</span></div></div>' +
-    '<div class="hc-stats"><span>Período <b>' + n.p + ' s</b></span><span>Vento <b>' + n.k + ' km/h · ' + windInfo(s, n.wd).short + '</b></span><span>Ondulação <b>' + DIR_PT[n.sd] + '</b></span></div></div>' +
+    '<div class="hc-stats"><span>Período <b>' + n.p + ' s</b></span><span>Vento <b>' + n.k + ' km/h · ' + windInfo(s, n.wdeg).short + '</b></span><span>Ondulação <b>' + DIR_PT[n.sd] + '</b></span></div></div>' +
     '<div class="hc-chart" aria-live="polite">' + svg + '<div class="hc-x">' + xl + '</div></div></div>' +
     '<div class="hc-foot"><span>Maior: ' + fmt(mx.v) + ' m às ' + pad(mx.h) + 'h · Menor: ' + fmt(mn.v) + ' m às ' + pad(mn.h) + 'h</span><a href="#spot-' + s.id + '">Ver previsão completa</a></div>' + waves;
 }
@@ -565,10 +625,10 @@ function home() {
   const nh = nowHour();
   return '<section class="herogrid"><div class="hero"><span class="label">Previsão de ondas · Santa Catarina</span><h1>Encontre seu próximo pico.</h1>' +
     '<p class="lead">Previsão, ondas e condições do mar para quem vive o surf.</p>' + searchBox('s-hero', true) +
-    '<div class="quick">' + SPOTS.map(s => '<a href="#spot-' + s.id + '">' + short(s) + '</a>').join('') + '</div></div><div class="hero-card" id="herocard"></div></section>' +
+    '<div class="quick">' + FEATURED.map(id => '<a href="#spot-' + id + '">' + short(SP[id]) + '</a>').join('') + '<a href="#mapa">Todas as ' + SPOTS.length + ' praias</a></div></div><div class="hero-card" id="herocard"></div></section>' +
     '<section><h2>Melhor pico perto de você</h2><p class="sub">Ondas agora nos picos num raio de 50 a 100 km de onde você está.</p><div id="near"></div></section>' +
-    '<section><h2>Condições gerais do mar</h2><p class="sub">Altura das ondas agora, às ' + pad(nh) + 'h (horário local), por região. Todas as barras usam a mesma escala, de 0 a 3,5 m.</p>' + gate('<div class="bgroups">' + barGroups() + '</div>') + '</section>' +
-    '<section><h2>Próximos dias</h2><p class="sub">Altura máxima prevista em cada dia. Quanto mais forte a cor, maior a onda. Toque em um valor para abrir o dia na praia.</p>' + gate(heatmap()) + '</section>' +
+    '<section><h2>Condições gerais do mar</h2><p class="sub">Altura das ondas agora, às ' + pad(nh) + 'h (horário de Brasília), por região. Todas as barras usam a mesma escala, de 0 a 3,5 m.</p>' + gate(() => '<div class="bgroups">' + barGroups() + '</div>') + '</section>' +
+    '<section><h2>Próximos dias</h2><p class="sub">Altura máxima prevista em cada dia. Quanto mais forte a cor, maior a onda. Toque em um valor para abrir o dia na praia.</p>' + gate(heatmap) + '</section>' +
     '<section><h2>Explorar por estado</h2><p class="sub">O piloto começa por Santa Catarina. Outros estados entram aos poucos.</p>' +
     '<div class="cards"><a class="region" href="#regioes"><div class="nm">Santa Catarina</div><div class="rrows"><span>' + REGIONS.length + ' regiões · ' + SPOTS.length + ' praias</span></div><span class="cta">Ver regiões</span></a>' +
     '<a class="region" href="#mapa"><div class="nm">Mapa das praias</div><div class="rrows"><span>Imagem de satélite com todos os picos</span></div><span class="cta">Abrir o mapa</span></a></div></section>';
@@ -576,9 +636,11 @@ function home() {
 
 /* ---------- Pico perto de você ---------- */
 const CITIES = [
-  { n: 'Joinville', lat: -26.30, lon: -48.85 }, { n: 'Itajaí', lat: -26.91, lon: -48.66 },
-  { n: 'Florianópolis', lat: -27.60, lon: -48.55 }, { n: 'Garopaba', lat: -28.02, lon: -48.62 },
-  { n: 'Imbituba', lat: -28.24, lon: -48.67 }, { n: 'Criciúma', lat: -28.68, lon: -49.37 }, { n: 'Curitiba', lat: -25.43, lon: -49.27 }
+  { n: 'Curitiba', lat: -25.43, lon: -49.27 }, { n: 'Itapoá', lat: -26.12, lon: -48.62 }, { n: 'Joinville', lat: -26.30, lon: -48.85 },
+  { n: 'São Francisco do Sul', lat: -26.24, lon: -48.64 }, { n: 'Barra Velha', lat: -26.63, lon: -48.68 }, { n: 'Navegantes', lat: -26.90, lon: -48.65 },
+  { n: 'Itajaí', lat: -26.91, lon: -48.66 }, { n: 'Balneário Camboriú', lat: -26.99, lon: -48.63 }, { n: 'Bombinhas', lat: -27.14, lon: -48.51 },
+  { n: 'Florianópolis', lat: -27.60, lon: -48.55 }, { n: 'Palhoça', lat: -27.64, lon: -48.67 }, { n: 'Garopaba', lat: -28.02, lon: -48.62 },
+  { n: 'Imbituba', lat: -28.24, lon: -48.67 }, { n: 'Criciúma', lat: -28.68, lon: -49.37 }
 ];
 const geo = { status: 'idle', lat: null, lon: null, label: '', manual: false, radius: 100 };
 function km(la1, lo1, la2, lo2) {
@@ -643,7 +705,7 @@ function paintNear() {
   el.innerHTML = chips + '<div class="card near"><div class="near-l"><span class="label">Em até ' + R + ' km de ' + geo.label + ' · a ' + best.d + ' km</span>' +
     '<a class="nm" href="#spot-' + bs.id + '">' + bs.name + '</a><div class="ct">' + bs.city + ' · ' + RG[bs.region].name + '</div>' +
     '<div class="hc-val">' + fmt(bn.v) + '<span class="u">m</span></div>' +
-    '<div class="hc-stats"><span>Ondulação <b>' + fmt(bn.sh) + ' m do ' + DIR_PT[bn.sd] + '</b></span><span>Período <b>' + bn.p + ' s</b></span><span>Vento <b>' + bn.k + ' km/h · ' + windInfo(bs, bn.wd).short + '</b></span></div>' +
+    '<div class="hc-stats"><span>Ondulação <b>' + fmt(bn.sh) + ' m do ' + DIR_PT[bn.sd] + '</b></span><span>Período <b>' + bn.p + ' s</b></span><span>Vento <b>' + bn.k + ' km/h · ' + windInfo(bs, bn.wdeg).short + '</b></span></div>' +
     '<p class="chartnote">Agora, ' + pad(nh) + 'h. Critério: maior altura de onda no raio escolhido; em empate, vento mais fraco. Não considera maré, fundo nem orientação da praia.</p>' +
     '<a class="btn" href="#spot-' + bs.id + '">Ver previsão completa</a></div><div>' + miniChart(bs, 'hg2') + '</div></div>' +
     (others ? '<div class="others" aria-label="Outros picos no raio">' + others + '</div>' : '') + form + priv;
@@ -651,7 +713,7 @@ function paintNear() {
 
 function regioes() {
   return '<section><h1>Regiões</h1><p class="sub" style="margin-top:8px">Santa Catarina, do norte ao sul do litoral.</p>' +
-    gate(REGIONS.map(r => '<div class="regblock"><h2>' + r.name + '</h2><div class="cards">' + r.spots.map(id => spotCard(SP[id])).join('') + '</div></div>').join('')) + '</section>';
+    gate(() => REGIONS.map(r => '<div class="regblock"><h2>' + r.name + '</h2><div class="cards">' + r.spots.map(id => spotCard(SP[id])).join('') + '</div></div>').join('')) + '</section>';
 }
 function spotsPage() {
   const list = state.sort === 'nome' ? [...SPOTS].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')) : REGIONS.flatMap(r => r.spots.map(id => SP[id]));
@@ -659,7 +721,7 @@ function spotsPage() {
     '<div class="sorts" role="group" aria-label="Ordenar"><span class="label" style="align-self:center">Ordenar</span>' +
     '<button class="chip" type="button" data-sort="regiao" aria-pressed="' + (state.sort === 'regiao') + '">Por região</button>' +
     '<button class="chip" type="button" data-sort="nome" aria-pressed="' + (state.sort === 'nome') + '">Por nome</button></div>' +
-    gate('<div class="cards">' + list.map(spotCard).join('') + '</div>') + '</section>';
+    gate(() => '<div class="cards">' + list.map(spotCard).join('') + '</div>') + '</section>';
 }
 function sobre() {
   const li = (t, d) => '<li><b>' + t + '</b> ' + d + '</li>';
@@ -667,9 +729,10 @@ function sobre() {
     '<p>A Banzeiro reúne, em uma experiência simples e visual, as informações essenciais para acompanhar as condições do mar. O piloto começa pelo litoral de Santa Catarina.</p>' +
     '<div class="signature">O MAR NÃO PARA.</div>' +
     '<h2>De onde vêm os dados</h2><ul class="bul">' +
-    '<li>Esta versão usa dados de exemplo. Os valores são fictícios e servem para mostrar como a plataforma funciona.</li>' +
-    '<li>A fonte real da previsão ainda está em avaliação.</li>' +
-    '<li>Quando a fonte estiver conectada, cada praia vai mostrar a fonte, o modelo e o horário da última atualização.</li></ul>' +
+    '<li>A previsão vem da <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, um serviço aberto de dados meteorológicos, sob a licença CC BY 4.0.</li>' +
+    '<li>Ondas e ondulação vêm do modelo MFWAM, da Météo-France, numa grade de cerca de 9 km. Cada praia usa o ponto de mar do modelo mais próximo dela. Praias vizinhas podem compartilhar o mesmo ponto e, por isso, ter a mesma altura de onda.</li>' +
+    '<li>O vento é calculado no ponto de cada praia. Vento e temperatura da água usam a seleção automática de modelos da Open-Meteo.</li>' +
+    '<li>Cada praia mostra a fonte, o modelo, a distância até o ponto da previsão e o horário em que os dados foram buscados. O site busca a previsão de novo a cada hora.</li></ul>' +
     '<h2>Como interpretar</h2><ul class="bul">' +
     li('Altura das ondas:', 'altura significativa estimada pela fonte, em metros. Ondas individuais podem ser maiores ou menores que esse valor.') +
     li('Período:', 'tempo entre uma onda e a seguinte, em segundos.') +
@@ -706,7 +769,7 @@ function spotPage(id) {
     '<button class="day" type="button" data-day="' + i + '" aria-pressed="' + (i === state.day) + '" aria-label="' + dayLong(i) + ', altura máxima ' + fmt(dayMax(s, i)) + ' metros">' +
     '<span class="wd">' + dayShort(i) + '</span><span class="dn">' + d.getDate() + '</span><span class="bar"><span style="height:' + Math.round(clamp(dayMax(s, i) / 3.2, 0.08, 1) * 40) + 'px"></span></span><span class="hv">' + fmt(dayMax(s, i)) + ' m</span></button>').join('') + '</div>';
   const table = '<details><summary>Ver dados em tabela</summary><div class="chartscroll"><table class="dt"><thead><tr><th>Hora</th><th>Ondas (m)</th><th>Período (s)</th><th>Vento (km/h)</th><th>Rajadas (km/h)</th></tr></thead><tbody>' +
-    pts.map(p => '<tr><td>' + pad(p.h) + 'h</td><td>' + fmt(p.v) + '</td><td>' + p.p + '</td><td>' + p.k + ' de ' + DIR_PT[p.wd] + ' (' + windInfo(s, p.wd).short + ')</td><td>' + p.g + '</td></tr>').join('') + '</tbody></table></div></details>';
+    pts.map(p => '<tr><td>' + pad(p.h) + 'h</td><td>' + fmt(p.v) + '</td><td>' + p.p + '</td><td>' + p.k + ' de ' + DIR_PT[p.wd] + ' (' + windInfo(s, p.wdeg).short + ')</td><td>' + p.g + '</td></tr>').join('') + '</tbody></table></div></details>';
   const f = FEED;
   return top +
     '<section><h2>Próximos dias</h2><p class="sub" style="margin-bottom:12px">Altura máxima prevista em cada dia. Escolha um dia para ver os detalhes.</p>' + days + '</section>' +
@@ -719,9 +782,10 @@ function spotPage(id) {
     '<a class="btn" href="' + gmaps(s) + '" target="_blank" rel="noopener">Abrir no Google Maps</a>' +
     '<a class="btn ghost" href="' + gearth(s) + '" target="_blank" rel="noopener">Ver em 3D no Google Earth</a></div></section>' +
     '<section><h2>Posso confiar na atualização?</h2><div class="card"><dl class="facts">' +
-    '<dt>Fonte</dt><dd>' + f.source + (f.source === 'Dados de exemplo' ? ' (sem fonte real conectada)' : '') + '</dd>' +
-    '<dt>Modelo</dt><dd>' + (f.model || 'Não se aplica nesta versão') + '</dd>' +
-    '<dt>Última atualização</dt><dd>' + (f.updated || 'Não disponível') + '</dd>' +
+    '<dt>Fonte</dt><dd><a href="https://open-meteo.com/" target="_blank" rel="noopener">' + f.source + '</a> (licença CC BY 4.0)</dd>' +
+    '<dt>Modelo</dt><dd>' + f.model + '</dd>' +
+    '<dt>Ponto da previsão</dt><dd>As ondas são calculadas num ponto do mar a ' + Math.round(km(s.lat, s.lon, s.sea[0], s.sea[1])) + ' km da praia. Ondulação e vento podem mudar perto da costa.</dd>' +
+    '<dt>Dados buscados</dt><dd>' + (f.updated || 'Não disponível') + '</dd>' +
     '<dt>Válido para</dt><dd>' + dayLong(state.day) + ', das 05h às 20h</dd>' +
     '<dt>Tipo de dado</dt><dd>Previsão. Esta versão não mostra observações em tempo real.</dd></dl>' +
     '<p class="fine">A previsão é uma estimativa e pode mudar conforme as condições locais. <a href="#sobre">Como interpretar estes dados</a></p></div></section>';
@@ -731,7 +795,7 @@ function spotPage(id) {
 const gmaps = s => 'https://www.google.com/maps/@?api=1&map_action=map&center=' + s.lat + ',' + s.lon + '&zoom=16&basemap=satellite';
 const gearth = s => 'https://earth.google.com/web/@' + s.lat + ',' + s.lon + ',0a,1800d,35y,' + s.face + 'h,55t,0r';
 function mapaPage() {
-  const ok = FEED.status === 'ok', nh = nowHour();
+  const ok = !!DATA, nh = nowHour();
   return '<section><h1>Mapa</h1><p class="sub" style="margin-top:8px">As praias do piloto em imagem de satélite. Cada ponto mostra a altura das ondas agora' + (ok ? ', às ' + pad(nh) + 'h' : '') + '. Toque em um ponto para abrir a previsão da praia.</p>' +
     '<div class="mapbar" role="group" aria-label="Tipo de mapa"><span class="label">Visualização</span>' +
     '<button class="chip" type="button" data-layer="sat" aria-pressed="' + (state.layer === 'sat') + '">Satélite</button>' +
@@ -774,7 +838,7 @@ function mountMap(key) {
   loadLeaflet().then(L => {
     if (!slot.isConnected) return;
     slot.innerHTML = '';
-    const cur = key.startsWith('spot-') ? SP[key.slice(5)] : null;
+    const cur = key.startsWith('spot-') ? SP[key.split('|')[0].slice(5)] : null;
     const map = L.map(slot, { scrollWheelZoom: !cur, zoomControl: true, attributionControl: true });
     const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
     MAP.layers = {
@@ -786,7 +850,7 @@ function mountMap(key) {
     };
     MAP.map = map; MAP.el = slot; MAP.key = key;
     setLayer(cur ? 'sat' : state.layer);
-    const ok = FEED.status === 'ok', group = L.layerGroup().addTo(map);
+    const ok = !!DATA, group = L.layerGroup().addTo(map);
     const pinIcon = (cls, txt) => L.divIcon({ className: 'pinwrap', iconSize: [44, 44], iconAnchor: [22, 22], html: '<span class="pin ' + cls + '"><b>' + txt + '</b></span>' });
     const drawPins = () => {
       group.clearLayers();
@@ -825,11 +889,11 @@ function mountMap(key) {
 /* ---------- Atualização dinâmica da página de spot ---------- */
 function paint() {
   const r = state.route;
-  if (r.name !== 'spot' || !SP[r.id] || FEED.status !== 'ok') return;
+  if (r.name !== 'spot' || !SP[r.id] || !DATA) return;
   const s = SP[r.id], pts = hourData(s, state.day), nh = nowHour(), isToday = state.day === 0;
   const hs = state.hour !== null ? state.hour : (isToday ? nh : 12);
   const sel = pts.find(p => p.h === hs) || pts[0];
-  const wi = windInfo(s, sel.wd);
+  const wi = windInfo(s, sel.wdeg);
   const when = (isToday && sel.h === nh ? 'Agora, ' : '') + pad(sel.h) + 'h';
 
   $('#hourlab').textContent = dayLong(state.day) + ', ' + when + '.';
@@ -837,12 +901,13 @@ function paint() {
   $('#metrics').innerHTML =
     M('wave', 'Altura das ondas', fmt(sel.v), 'm', 'altura significativa estimada') +
     M('clock', 'Período', sel.p, 's', 'entre uma onda e a seguinte') +
-    M('swell', 'Ondulação', fmt(sel.sh), 'm', 'vem do ' + DIR_NAME[sel.sd]) +
-    M('wind', 'Vento ' + wi.short, sel.k, 'km/h', windStrength(sel.k) + ', rajadas de ' + sel.g + ' km/h');
+    M('swell', 'Ondulação', fmt(sel.sh), 'm', 'vem do ' + DIR_NAME[sel.sd] + ', período de ' + sel.sp + ' s') +
+    M('wind', 'Vento ' + wi.short, sel.k, 'km/h', windStrength(sel.k) + ', rajadas de ' + sel.g + ' km/h') +
+    M('temp', 'Água', sel.t == null ? '–' : fmt(sel.t), '°C', 'temperatura na superfície do mar');
   $('#infl').innerHTML =
-    '<div class="infl">' + compass(sel.sd, 'Ondulação vinda do ' + DIR_NAME[sel.sd]) + '<div><div class="big">Ondulação do ' + DIR_NAME[sel.sd] + ' (' + DIR_PT[sel.sd] + ')</div><p>' + fmt(sel.sh) + ' m com período de ' + sel.p + ' s. A seta mostra para onde o mar de fundo viaja.</p></div></div>' +
-    '<div class="infl">' + compass(sel.wd, 'Vento vindo do ' + DIR_NAME[sel.wd]) + '<div><div class="big">' + wi.label + ' · vento do ' + DIR_NAME[sel.wd] + ' (' + DIR_PT[sel.wd] + ', ' + DIR_DEG[sel.wd] + '°)</div><p>' + sel.k + ' km/h, ' + windStrength(sel.k) + ', com rajadas de ' + sel.g + ' km/h. ' + wi.desc + ' A seta mostra para onde o vento sopra.</p></div></div>' +
-    '<div class="infl"><div><div class="big">Vento ao longo do dia</div>' + [8, 15].map(h => { const q = pts.find(p => p.h === h), w = windInfo(s, q.wd); return '<p><b>' + (h < 12 ? 'Manhã' : 'Tarde') + ', ' + pad(h) + 'h:</b> ' + w.short + ', ' + windStrength(q.k) + ', ' + q.k + ' km/h do ' + DIR_PT[q.wd] + '</p>'; }).join('') +
+    '<div class="infl">' + compass(sel.sdeg, 'Ondulação vinda do ' + DIR_NAME[sel.sd]) + '<div><div class="big">Ondulação do ' + DIR_NAME[sel.sd] + ' (' + DIR_PT[sel.sd] + ', ' + sel.sdeg + '°)</div><p>' + fmt(sel.sh) + ' m com período de ' + sel.sp + ' s. A seta mostra para onde o mar de fundo viaja.</p></div></div>' +
+    '<div class="infl">' + compass(sel.wdeg, 'Vento vindo do ' + DIR_NAME[sel.wd]) + '<div><div class="big">' + wi.label + ' · vento do ' + DIR_NAME[sel.wd] + ' (' + DIR_PT[sel.wd] + ', ' + sel.wdeg + '°)</div><p>' + sel.k + ' km/h, ' + windStrength(sel.k) + ', com rajadas de ' + sel.g + ' km/h. ' + wi.desc + ' A seta mostra para onde o vento sopra.</p></div></div>' +
+    '<div class="infl"><div><div class="big">Vento ao longo do dia</div>' + [8, 15].map(h => { const q = pts.find(p => p.h === h), w = windInfo(s, q.wdeg); return '<p><b>' + (h < 12 ? 'Manhã' : 'Tarde') + ', ' + pad(h) + 'h:</b> ' + w.short + ', ' + windStrength(q.k) + ', ' + q.k + ' km/h do ' + DIR_PT[q.wd] + '</p>'; }).join('') +
     '<p>Orientação considerada da praia: voltada para o ' + faceName(s.face) + ' (' + s.face + '°). É uma medida aproximada.</p></div></div>';
   $('#readout').innerHTML = '<b>' + when + '</b> · ' + fmt(sel.v) + ' m · ' + sel.p + ' s · vento ' + wi.short + ' ' + sel.k + ' km/h do ' + DIR_PT[sel.wd];
 
@@ -856,7 +921,7 @@ function paint() {
   const line = a => a.map((p, k) => (k ? 'L' : 'M') + x(p.h).toFixed(1) + ' ' + y(p.v).toFixed(1)).join(' ');
   const split = isToday ? nh : 99, past = pts.filter(p => p.h <= split), fut = pts.filter(p => p.h >= split);
   const area = line(pts) + ' L' + x(20).toFixed(1) + ' ' + PB + ' L' + x(5).toFixed(1) + ' ' + PB + ' Z';
-  const strip = pts.map(p => '<rect class="ws ws-' + windInfo(s, p.wd).cls + '" style="opacity:' + (0.2 + Math.min(p.k, 30) / 30 * 0.8).toFixed(2) + '" x="' + (x(p.h) - sw / 2 + 0.5).toFixed(1) + '" y="' + (PB + 10) + '" width="' + (sw - 1).toFixed(1) + '" height="8" rx="2"/>').join('');
+  const strip = pts.map(p => '<rect class="ws ws-' + windInfo(s, p.wdeg).cls + '" style="opacity:' + (0.2 + Math.min(p.k, 30) / 30 * 0.8).toFixed(2) + '" x="' + (x(p.h) - sw / 2 + 0.5).toFixed(1) + '" y="' + (PB + 10) + '" width="' + (sw - 1).toFixed(1) + '" height="8" rx="2"/>').join('');
   let xl = '';
   for (let h = 6; h <= 20; h += 2) xl += '<text class="axis" x="' + x(h).toFixed(1) + '" y="' + (PB + 38) + '" text-anchor="middle">' + pad(h) + 'h</text>';
   const hits = pts.map(p => '<rect data-hour="' + p.h + '" x="' + (x(p.h) - sw / 2).toFixed(1) + '" y="' + T + '" width="' + sw.toFixed(1) + '" height="' + (PB - T + 22) + '" fill="transparent" style="cursor:pointer"/>').join('');
@@ -879,9 +944,9 @@ function render(scroll) {
   const r = state.route = parseRoute();
   const body = r.name === 'home' ? home() : r.name === 'regioes' ? regioes() : r.name === 'spots' ? spotsPage() : r.name === 'sobre' ? sobre() : r.name === 'mapa' ? mapaPage() : spotPage(r.id);
   $('#notice').innerHTML = (FEED.status === 'stale' ? stateBlock('stale') : '') +
-    '<div class="notice">' + ICON.info + '<span>Dados de exemplo. Os valores desta versão são fictícios e mostram como a plataforma funciona. A previsão real será conectada antes do lançamento.</span></div>';
+    '';
   $('#app').innerHTML = body;
-  mountMap(r.name === 'spot' ? 'spot-' + r.id : r.name);
+  mountMap((r.name === 'spot' ? 'spot-' + r.id : r.name) + '|' + FEED.status + '|' + (DATA ? DATA.fetched : ''));
   $('#top').classList.toggle('nosearch', r.name === 'home');
   paintHero();
   if (r.name === 'home') { if (geo.status === 'idle') requestGeo(); else paintNear(); }
@@ -943,7 +1008,6 @@ document.addEventListener('click', e => {
   const sgo = t.closest('[data-sgo]'); if (sgo) { goFirst(sgo.closest('[data-search]')); return; }
   const rd = t.closest('[data-radius]'); if (rd) { geo.radius = +rd.dataset.radius; paintNear(); return; }
   if (t.closest('[data-geo]')) { geo.manual = false; requestGeo(); return; }
-  const hs = t.closest('[data-hero]'); if (hs) { state.heroSpot = hs.dataset.hero; paintHero(); return; }
   if (t.closest('.slist a')) { hideLists(); const i = t.closest('[data-search]').querySelector('input'); i.value = ''; return; }
   const go = t.closest('[data-go]');
   if (go) { const [id, d] = go.dataset.go.split(':'); state.pendingDay = +d; if (location.hash === '#spot-' + id) { state.day = +d; state.hour = null; render(false); state.pendingDay = null; } else location.hash = 'spot-' + id; return; }
@@ -951,10 +1015,11 @@ document.addEventListener('click', e => {
   const so = t.closest('[data-sort]'); if (so) { state.sort = so.dataset.sort; render(false); return; }
   const ly = t.closest('[data-layer]'); if (ly) { setLayer(ly.dataset.layer); return; }
   if (t.closest('[data-mapretry]')) { render(false); return; }
-  if (t.closest('[data-retry]')) { FEED.status = 'ok'; render(false); return; }
+  if (t.closest('[data-retry]')) { FEED.status = 'loading'; render(false); loadForecast(true).then(() => render(false)); return; }
   const hr = t.closest('[data-hour]'); if (hr) pickHour(hr);
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'herosel') { state.heroSpot = e.target.value; paintHero(); $('#herosel').focus(); return; }
   if (e.target.id !== 'citysel' || !e.target.value) return;
   const c = CITIES.find(x => x.n === e.target.value); if (!c) return;
   geo.lat = c.lat; geo.lon = c.lon; geo.status = 'ok'; geo.manual = true; geo.label = c.n; paintNear();
@@ -979,8 +1044,12 @@ $('#menu').addEventListener('click', () => {
 });
 
 $('#s-head').outerHTML = searchBox('s-head', false).replace('<div class="search"', '<div class="search" style="grid-area:search"');
+loadForecast(false).then(changed => { if (changed) render(false); });
 render(false);
 syncTheme();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && DATA && Date.now() - DATA.fetched > FRESH) loadForecast(true).then(() => render(false));
+});
 </script>
 
 </body>
