@@ -316,7 +316,16 @@ dl.facts dd { margin: 0; min-width: 0; }
 /* Mapa */
 .mapbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
 .mapbox { position: relative; height: clamp(420px, 68vh, 720px); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); isolation: isolate; }
-.mapbox.md { height: clamp(380px, 64vh, 600px); }
+.homemap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 24px 32px; align-items: center; }
+.homemap .mapbar { flex-direction: column; align-items: flex-start; }
+.homemap .mapbar .label { margin-bottom: 2px; }
+.homemap .btn { margin-top: 8px; }
+.mapbox.hm { height: auto; aspect-ratio: 1 / 1; max-height: 460px; }
+@media (max-width: 760px) {
+  .homemap { grid-template-columns: minmax(0, 1fr); }
+  .homemap .mapbar { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .mapbox.hm { aspect-ratio: auto; height: 340px; }
+}
 .mapbox.sm { height: clamp(300px, 46vh, 440px); }
 .mapbox > .state { position: absolute; inset: 16px; margin: 0; height: max-content; }
 .mapbox .leaflet-container { font: 400 13px var(--text); }
@@ -328,8 +337,8 @@ dl.facts dd { margin: 0; min-width: 0; }
 .pinwrap:focus-visible .pin b { outline: 3px solid #F5F0E6; outline-offset: 2px; }
 .pin.cur b { min-width: 42px; height: 42px; font-size: 14px; border-width: 3px; }
 .pin.oth b { opacity: .85; }
-.pin.grp b { background: #F5F0E6; color: #173B48; border-color: var(--accent); border-width: 3px; font-size: 13px; min-width: 44px; height: 44px; line-height: 1; grid-auto-flow: row; align-content: center; gap: 1px; }
-.pin.grp b small { font: 700 8px/1 var(--ui); color: #4A6571; white-space: nowrap; }
+.pin.grp b { background: #F5F0E6; color: #173B48; border-color: var(--accent); border-width: 3px; font-size: 12px; min-width: 40px; height: 40px; padding: 0 4px; line-height: 1; grid-auto-flow: row; align-content: center; gap: 1px; }
+.pin.grp b small { font: 700 7px/1 var(--ui); color: #4A6571; white-space: nowrap; }
 .leaflet-tooltip.tip { font: 600 13px var(--ui); color: #173B48; border: 0; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
 .leaflet-tooltip.tip span { display: block; font: 500 12px var(--text); color: #4A6571; }
 .maplinks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -689,10 +698,10 @@ function home() {
     '<p class="lead">Previsão, ondas e condições do mar para quem vive o surf.</p>' + searchBox('s-hero', true) +
     '<div class="quick">' + FEATURED.map(id => '<a href="#spot-' + id + '">' + short(SP[id]) + '</a>').join('') + '<a href="#mapa">Todas as ' + SPOTS.length + ' praias</a></div></div><div class="hero-card" id="herocard"></div></section>' +
     '<section><h2>Melhor pico perto de você</h2><p class="sub">Ondas agora nos picos num raio de 50 a 100 km de onde você está.</p><div id="near"></div></section>' +
-    homeMap() +
     '<section><h2>Condições gerais do mar</h2><p class="sub">Ondas agora, às ' + pad(nh) + 'h. Em cada região, as duas praias com mais onda e a faixa de altura de todas.</p>' + gate(() => '<div class="bgroups">' + barGroups() + '</div>') + '</section>' +
     '<section><h2>Explorar por estado</h2><p class="sub">O piloto começa por Santa Catarina. Outros estados entram aos poucos.</p>' +
-    '<div class="cards"><a class="region" href="#regioes"><div class="nm">Santa Catarina</div><div class="rrows"><span>' + REGIONS.length + ' regiões · ' + SPOTS.length + ' praias</span></div><span class="cta">Ver regiões</span></a></div></section>';
+    '<div class="cards"><a class="region" href="#regioes"><div class="nm">Santa Catarina</div><div class="rrows"><span>' + REGIONS.length + ' regiões · ' + SPOTS.length + ' praias</span></div><span class="cta">Ver regiões</span></a></div></section>' +
+    homeMap();
 }
 
 /* ---------- Pico perto de você ---------- */
@@ -876,9 +885,9 @@ function flyRegion(id) {
   if (MAP.map) MAP.map.flyToBounds(regionBounds(id), { padding: [50, 50], maxZoom: id === 'all' ? 12 : 13, duration: 0.8 });
 }
 function homeMap() {
-  return '<section><h2>Mapa das praias</h2><p class="sub">Escolha uma região e toque em um ponto para abrir a previsão da praia. O número é a altura das ondas agora, em metros. Pontos com mais de uma praia se abrem ao tocar.</p>' +
-    regionChips() + '<div class="mapbox md" id="mapslot"></div>' +
-    '<div class="maplinks"><a class="btn" href="#mapa">Abrir mapa completo</a></div></section>';
+  return '<section class="homemap"><div class="hm-txt"><h2>Mapa das praias</h2><p class="sub">Todas as praias em imagem de satélite, com a altura das ondas agora. Toque em um ponto para abrir a previsão.</p>' +
+    regionChips() + '<a class="btn" href="#mapa">Abrir mapa completo</a></div>' +
+    '<div class="mapbox hm" id="mapslot"></div></section>';
 }
 function mapaPage() {
   const ok = !!DATA, nh = nowHour();
@@ -944,8 +953,9 @@ function mountMap(key) {
       const groups = [];
       SPOTS.forEach(s => {
         const pt = map.latLngToLayerPoint([s.lat, s.lon]);
-        const g = groups.find(g => g.pt.distanceTo(pt) < 38);
-        if (g) g.spots.push(s); else groups.push({ pt, spots: [s] });
+        const g = groups.find(g => g.pt.distanceTo(pt) < 42);
+        if (g) { g.spots.push(s); g.sum = g.sum.add(pt); g.pt = g.sum.divideBy(g.spots.length); }
+        else groups.push({ pt, sum: pt, spots: [s] });
       });
       groups.forEach(({ spots }) => {
         if (spots.length > 1) {
