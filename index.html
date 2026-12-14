@@ -446,6 +446,9 @@ const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const TZ = 'America/Sao_Paulo', NDAYS = 7, H0 = 5, H1 = 20;
 const tzParts = d => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
 const nowHour = () => clamp(+tzParts(new Date()).hour, H0, H1);
+/* Horário que abre por padrão: 07h, quando os surfistas costumam entrar. Hoje, depois das 07h, a hora atual. */
+const EARLY = 7;
+const defaultHour = day => day === 0 ? Math.max(nowHour(), EARLY) : EARLY;
 const dayKeys = (() => { const t = tzParts(new Date()), d0 = Date.UTC(+t.year, +t.month - 1, +t.day, 12); return Array.from({ length: NDAYS }, (_, i) => new Date(d0 + i * 864e5).toISOString().slice(0, 10)); })();
 const dates = dayKeys.map(k => new Date(k + 'T12:00:00'));
 const dayShort = i => i === 0 ? 'Hoje' : dates[i].toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
@@ -980,7 +983,7 @@ function paint() {
   const r = state.route;
   if (r.name !== 'spot' || !SP[r.id] || !DATA) return;
   const s = SP[r.id], pts = hourData(s, state.day), nh = nowHour(), isToday = state.day === 0;
-  const hs = state.hour !== null ? state.hour : (isToday ? nh : 12);
+  const hs = state.hour !== null ? state.hour : defaultHour(state.day);
   const sel = pts.find(p => p.h === hs) || pts[0];
   const wi = windInfo(s, sel.wdeg);
   const when = (isToday && sel.h === nh ? 'Agora, ' : '') + pad(sel.h) + 'h';
@@ -996,7 +999,7 @@ function paint() {
   $('#infl').innerHTML =
     '<div class="infl">' + compass(sel.sdeg, 'Ondulação vinda do ' + DIR_NAME[sel.sd]) + '<div><div class="big">Ondulação do ' + DIR_NAME[sel.sd] + ' (' + DIR_PT[sel.sd] + ', ' + sel.sdeg + '°)</div><p>' + fmt(sel.sh) + ' m com período de ' + sel.sp + ' s. A seta mostra para onde o mar de fundo viaja.</p></div></div>' +
     '<div class="infl">' + compass(sel.wdeg, 'Vento vindo do ' + DIR_NAME[sel.wd]) + '<div><div class="big">' + wi.label + ' · vento do ' + DIR_NAME[sel.wd] + ' (' + DIR_PT[sel.wd] + ', ' + sel.wdeg + '°)</div><p>' + sel.k + ' km/h, ' + windStrength(sel.k) + ', com rajadas de ' + sel.g + ' km/h. ' + wi.desc + ' A seta mostra para onde o vento sopra.</p></div></div>' +
-    '<div class="infl"><div><div class="big">Vento ao longo do dia</div>' + [8, 15].map(h => { const q = pts.find(p => p.h === h), w = windInfo(s, q.wdeg); return '<p><b>' + (h < 12 ? 'Manhã' : 'Tarde') + ', ' + pad(h) + 'h:</b> ' + w.short + ', ' + windStrength(q.k) + ', ' + q.k + ' km/h do ' + DIR_PT[q.wd] + '</p>'; }).join('') +
+    '<div class="infl"><div><div class="big">Vento ao longo do dia</div>' + [EARLY, 15].map(h => { const q = pts.find(p => p.h === h), w = windInfo(s, q.wdeg); return '<p><b>' + (h < 12 ? 'Manhã' : 'Tarde') + ', ' + pad(h) + 'h:</b> ' + w.short + ', ' + windStrength(q.k) + ', ' + q.k + ' km/h do ' + DIR_PT[q.wd] + '</p>'; }).join('') +
     '<p>Orientação considerada da praia: voltada para o ' + faceName(s.face) + ' (' + s.face + '°). É uma medida aproximada.</p></div></div>';
   $('#readout').innerHTML = '<b>' + when + '</b> · ' + fmt(sel.v) + ' m · ' + sel.p + ' s · vento ' + wi.short + ' ' + sel.k + ' km/h do ' + DIR_PT[sel.wd];
 
@@ -1087,7 +1090,7 @@ document.addEventListener('keydown', e => {
   }
   if (e.target.id === 'chartwrap' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
     e.preventDefault();
-    const cur = state.hour !== null ? state.hour : (state.day === 0 ? nowHour() : 12);
+    const cur = state.hour !== null ? state.hour : defaultHour(state.day);
     state.hour = clamp(cur + (e.key === 'ArrowRight' ? 1 : -1), 5, 20); paint();
   }
 });
