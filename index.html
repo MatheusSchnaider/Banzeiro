@@ -316,16 +316,8 @@ dl.facts dd { margin: 0; min-width: 0; }
 /* Mapa */
 .mapbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
 .mapbox { position: relative; height: clamp(420px, 68vh, 720px); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); isolation: isolate; }
-.homemap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 24px 32px; align-items: center; }
-.homemap .mapbar { flex-direction: column; align-items: flex-start; }
-.homemap .mapbar .label { margin-bottom: 2px; }
-.homemap .btn { margin-top: 8px; }
-.mapbox.hm { height: auto; aspect-ratio: 1 / 1; max-height: 460px; }
-@media (max-width: 760px) {
-  .homemap { grid-template-columns: minmax(0, 1fr); }
-  .homemap .mapbar { flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .mapbox.hm { aspect-ratio: auto; height: 340px; }
-}
+.mapbox.md { height: clamp(320px, 50vh, 440px); }
+
 .mapbox.sm { height: clamp(300px, 46vh, 440px); }
 .mapbox > .state { position: absolute; inset: 16px; margin: 0; height: max-content; }
 .mapbox .leaflet-container { font: 400 13px var(--text); }
@@ -885,9 +877,9 @@ function flyRegion(id) {
   if (MAP.map) MAP.map.flyToBounds(regionBounds(id), { padding: [50, 50], maxZoom: id === 'all' ? 12 : 13, duration: 0.8 });
 }
 function homeMap() {
-  return '<section class="homemap"><div class="hm-txt"><h2>Mapa das praias</h2><p class="sub">Todas as praias em imagem de satélite, com a altura das ondas agora. Toque em um ponto para abrir a previsão.</p>' +
-    regionChips() + '<a class="btn" href="#mapa">Abrir mapa completo</a></div>' +
-    '<div class="mapbox hm" id="mapslot"></div></section>';
+  return '<section><h2>Mapa das praias</h2><p class="sub">Escolha uma região e toque em um ponto para abrir a previsão da praia. O número é a altura das ondas agora, em metros. Pontos com mais de uma praia se abrem ao tocar.</p>' +
+    regionChips() + '<div class="mapbox md" id="mapslot"></div>' +
+    '<div class="maplinks"><a class="btn" href="#mapa">Abrir mapa completo</a></div></section>';
 }
 function mapaPage() {
   const ok = !!DATA, nh = nowHour();
