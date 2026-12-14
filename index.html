@@ -311,6 +311,31 @@ dl.facts dd { margin: 0; min-width: 0; }
 .prose dd { margin: 2px 0 0; color: var(--muted); }
 .signature { font: 800 clamp(26px, 5vw, 34px)/1.1 var(--ui); letter-spacing: .01em; }
 
+/* Mapa */
+.mapbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+.mapbox { position: relative; height: clamp(420px, 68vh, 720px); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); isolation: isolate; }
+.mapbox.sm { height: clamp(300px, 46vh, 440px); }
+.mapbox > .state { position: absolute; inset: 16px; margin: 0; height: max-content; }
+.mapbox .leaflet-container { font: 400 13px var(--text); }
+.pinwrap { background: none; border: 0; }
+.pin { width: 44px; height: 44px; display: grid; place-items: center; }
+.pin b { min-width: 34px; height: 34px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); border: 2px solid #F5F0E6; box-shadow: 0 2px 8px rgba(0, 0, 0, .45); font: 800 12px/1 var(--ui); font-variant-numeric: tabular-nums; transition: transform .15s; }
+.pinwrap:hover .pin b, .pinwrap:focus-visible .pin b { transform: scale(1.15); }
+.pinwrap:focus-visible { outline: none; }
+.pinwrap:focus-visible .pin b { outline: 3px solid #F5F0E6; outline-offset: 2px; }
+.pin.cur b { min-width: 42px; height: 42px; font-size: 14px; border-width: 3px; }
+.pin.oth b { opacity: .85; }
+.pin.grp b { background: #F5F0E6; color: #173B48; border-color: var(--accent); border-width: 3px; font-size: 14px; }
+.leaflet-tooltip.tip { font: 600 13px var(--ui); color: #173B48; border: 0; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
+.leaflet-tooltip.tip span { display: block; font: 500 12px var(--text); color: #4A6571; }
+.maplinks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--edge); font-weight: 600; }
+.btn.ghost:hover { border-color: var(--accent); }
+.mlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 24px; margin-top: 16px; }
+.mlist a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--line); color: var(--fg); text-decoration: none; font-size: 14px; font-variant-numeric: tabular-nums; }
+.mlist a span { color: var(--muted); }
+.mlist a b { font: 700 14px var(--ui); }
+
 footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px 32px; font-size: 14px; color: var(--muted); }
 footer .sig { font: 800 18px var(--ui); color: var(--fg); }
 footer a { color: var(--muted); }
@@ -334,6 +359,7 @@ footer p { margin: 4px 0 0; }
       <a href="#home" data-nav="home">Home</a>
       <a href="#regioes" data-nav="regioes">Regiões</a>
       <a href="#spots" data-nav="spots">Spots</a>
+      <a href="#mapa" data-nav="mapa">Mapa</a>
       <a href="#sobre" data-nav="sobre">Sobre</a>
     </nav>
     <div class="tools">
@@ -360,12 +386,12 @@ const REGIONS = [
   { id: 'litoral-sul', name: 'Litoral Sul', spots: ['silveira', 'rosa'] }
 ];
 const SPOTS = [
-  { id: 'brava', face: 85, lat: -26.94, lon: -48.62, name: 'Praia Brava', city: 'Itajaí', region: 'litoral-norte', f: 0.8, o: 0.4 },
-  { id: 'joaquina', face: 95, lat: -27.63, lon: -48.45, name: 'Joaquina', city: 'Florianópolis', region: 'grande-florianopolis', f: 1.0, o: 1.1 },
-  { id: 'mole', face: 90, lat: -27.6, lon: -48.43, name: 'Praia Mole', city: 'Florianópolis', region: 'grande-florianopolis', f: 0.95, o: 2.0 },
-  { id: 'campeche', face: 100, lat: -27.68, lon: -48.48, name: 'Campeche', city: 'Florianópolis', region: 'grande-florianopolis', f: 1.05, o: 2.9 },
-  { id: 'silveira', face: 110, lat: -28.03, lon: -48.62, name: 'Silveira', city: 'Garopaba', region: 'litoral-sul', f: 1.0, o: 3.7 },
-  { id: 'rosa', face: 115, lat: -28.13, lon: -48.65, name: 'Praia do Rosa', city: 'Imbituba', region: 'litoral-sul', f: 1.1, o: 4.6 }
+  { id: 'brava', face: 85, lat: -26.947, lon: -48.628, name: 'Praia Brava', city: 'Itajaí', region: 'litoral-norte', f: 0.8, o: 0.4 },
+  { id: 'joaquina', face: 95, lat: -27.629, lon: -48.449, name: 'Joaquina', city: 'Florianópolis', region: 'grande-florianopolis', f: 1.0, o: 1.1 },
+  { id: 'mole', face: 90, lat: -27.604, lon: -48.433, name: 'Praia Mole', city: 'Florianópolis', region: 'grande-florianopolis', f: 0.95, o: 2.0 },
+  { id: 'campeche', face: 100, lat: -27.678, lon: -48.479, name: 'Campeche', city: 'Florianópolis', region: 'grande-florianopolis', f: 1.05, o: 2.9 },
+  { id: 'silveira', face: 110, lat: -28.033, lon: -48.615, name: 'Silveira', city: 'Garopaba', region: 'litoral-sul', f: 1.0, o: 3.7 },
+  { id: 'rosa', face: 115, lat: -28.130, lon: -48.641, name: 'Praia do Rosa', city: 'Imbituba', region: 'litoral-sul', f: 1.1, o: 4.6 }
 ];
 const SP = Object.fromEntries(SPOTS.map(s => [s.id, s]));
 const RG = Object.fromEntries(REGIONS.map(r => [r.id, r]));
@@ -480,7 +506,7 @@ function spotCard(s) {
 }
 
 /* ---------- Páginas ---------- */
-const state = { route: { name: 'home' }, day: 0, hour: null, sort: 'regiao', pendingDay: null, heroSpot: 'joaquina' };
+const state = { route: { name: 'home' }, day: 0, hour: null, sort: 'regiao', pendingDay: null, heroSpot: 'joaquina', layer: 'sat' };
 
 function barGroups() {
   return REGIONS.map(r => {
@@ -544,7 +570,8 @@ function home() {
     '<section><h2>Condições gerais do mar</h2><p class="sub">Altura das ondas agora, às ' + pad(nh) + 'h (horário local), por região. Todas as barras usam a mesma escala, de 0 a 3,5 m.</p>' + gate('<div class="bgroups">' + barGroups() + '</div>') + '</section>' +
     '<section><h2>Próximos dias</h2><p class="sub">Altura máxima prevista em cada dia. Quanto mais forte a cor, maior a onda. Toque em um valor para abrir o dia na praia.</p>' + gate(heatmap()) + '</section>' +
     '<section><h2>Explorar por estado</h2><p class="sub">O piloto começa por Santa Catarina. Outros estados entram aos poucos.</p>' +
-    '<div class="cards"><a class="region" href="#regioes"><div class="nm">Santa Catarina</div><div class="rrows"><span>' + REGIONS.length + ' regiões · ' + SPOTS.length + ' praias</span></div><span class="cta">Ver regiões</span></a></div></section>';
+    '<div class="cards"><a class="region" href="#regioes"><div class="nm">Santa Catarina</div><div class="rrows"><span>' + REGIONS.length + ' regiões · ' + SPOTS.length + ' praias</span></div><span class="cta">Ver regiões</span></a>' +
+    '<a class="region" href="#mapa"><div class="nm">Mapa das praias</div><div class="rrows"><span>Imagem de satélite com todos os picos</span></div><span class="cta">Abrir o mapa</span></a></div></section>';
 }
 
 /* ---------- Pico perto de você ---------- */
@@ -687,6 +714,10 @@ function spotPage(id) {
     '<section><h2>Como pode mudar?</h2><p class="sub">Altura das ondas ao longo do dia. Passe o cursor, toque ou use as setas para ver cada horário.</p>' +
     '<div class="card"><div class="readout" id="readout" aria-live="polite"></div><div class="chartscroll" id="chartwrap" tabindex="0" role="group" aria-label="Gráfico de altura das ondas. Use as setas para trocar o horário."><div id="chart"></div></div><div class="legend" id="legend"></div>' + table + '</div></section>' +
     '<section><h2>O que influencia?</h2><p class="sub">De onde vêm a ondulação e o vento no horário escolhido.</p><div class="card" id="infl"></div></section>' +
+    '<section><h2>Onde fica?</h2><p class="sub">Imagem de satélite da praia. Os outros pontos são as praias vizinhas: toque em um deles para abrir a previsão.</p>' +
+    '<div class="mapbox sm" id="mapslot"></div><div class="maplinks">' +
+    '<a class="btn" href="' + gmaps(s) + '" target="_blank" rel="noopener">Abrir no Google Maps</a>' +
+    '<a class="btn ghost" href="' + gearth(s) + '" target="_blank" rel="noopener">Ver em 3D no Google Earth</a></div></section>' +
     '<section><h2>Posso confiar na atualização?</h2><div class="card"><dl class="facts">' +
     '<dt>Fonte</dt><dd>' + f.source + (f.source === 'Dados de exemplo' ? ' (sem fonte real conectada)' : '') + '</dd>' +
     '<dt>Modelo</dt><dd>' + (f.model || 'Não se aplica nesta versão') + '</dd>' +
@@ -694,6 +725,101 @@ function spotPage(id) {
     '<dt>Válido para</dt><dd>' + dayLong(state.day) + ', das 05h às 20h</dd>' +
     '<dt>Tipo de dado</dt><dd>Previsão. Esta versão não mostra observações em tempo real.</dd></dl>' +
     '<p class="fine">A previsão é uma estimativa e pode mudar conforme as condições locais. <a href="#sobre">Como interpretar estes dados</a></p></div></section>';
+}
+
+/* ---------- Mapa ---------- */
+const gmaps = s => 'https://www.google.com/maps/@?api=1&map_action=map&center=' + s.lat + ',' + s.lon + '&zoom=16&basemap=satellite';
+const gearth = s => 'https://earth.google.com/web/@' + s.lat + ',' + s.lon + ',0a,1800d,35y,' + s.face + 'h,55t,0r';
+function mapaPage() {
+  const ok = FEED.status === 'ok', nh = nowHour();
+  return '<section><h1>Mapa</h1><p class="sub" style="margin-top:8px">As praias do piloto em imagem de satélite. Cada ponto mostra a altura das ondas agora' + (ok ? ', às ' + pad(nh) + 'h' : '') + '. Toque em um ponto para abrir a previsão da praia.</p>' +
+    '<div class="mapbar" role="group" aria-label="Tipo de mapa"><span class="label">Visualização</span>' +
+    '<button class="chip" type="button" data-layer="sat" aria-pressed="' + (state.layer === 'sat') + '">Satélite</button>' +
+    '<button class="chip" type="button" data-layer="map" aria-pressed="' + (state.layer === 'map') + '">Mapa</button></div>' +
+    '<div class="mapbox" id="mapslot"></div>' +
+    '<div class="mlist">' + REGIONS.flatMap(r => r.spots.map(id => SP[id])).map(s => '<a href="#spot-' + s.id + '"><span><b>' + s.name + '</b> · ' + s.city + '</span>' + (ok ? '<b>' + fmt(atNow(s).v) + ' m</b>' : '') + '</a>').join('') + '</div></section>';
+}
+const LEAFLET = {
+  css: ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY='],
+  js: ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=']
+};
+let leafletP = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve(window.L);
+  return leafletP || (leafletP = new Promise((ok, no) => {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = LEAFLET.css[0]; css.integrity = LEAFLET.css[1]; css.crossOrigin = '';
+    const js = document.createElement('script');
+    js.src = LEAFLET.js[0]; js.integrity = LEAFLET.js[1]; js.crossOrigin = '';
+    js.onload = () => ok(window.L);
+    js.onerror = () => { leafletP = null; css.remove(); js.remove(); no(new Error('leaflet')); };
+    document.head.append(css, js);
+  }));
+}
+const MAP = { map: null, el: null, key: null, layers: null };
+function dropMap() { if (MAP.map) MAP.map.remove(); MAP.map = MAP.el = MAP.key = MAP.layers = null; }
+function setLayer(kind) {
+  state.layer = kind;
+  document.querySelectorAll('[data-layer]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layer === kind)));
+  if (!MAP.map || !MAP.layers) return;
+  Object.values(MAP.layers).flat().forEach(l => MAP.map.removeLayer(l));
+  MAP.layers[kind].forEach(l => l.addTo(MAP.map));
+}
+function mountMap(key) {
+  const slot = $('#mapslot');
+  if (!slot) { dropMap(); return; }
+  if (MAP.key === key && MAP.el) { slot.replaceWith(MAP.el); MAP.map.invalidateSize(); return; }
+  dropMap();
+  slot.innerHTML = '<div class="skel" style="height:100%;border-radius:0" aria-label="Carregando o mapa"></div>';
+  loadLeaflet().then(L => {
+    if (!slot.isConnected) return;
+    slot.innerHTML = '';
+    const cur = key.startsWith('spot-') ? SP[key.slice(5)] : null;
+    const map = L.map(slot, { scrollWheelZoom: !cur, zoomControl: true, attributionControl: true });
+    const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+    MAP.layers = {
+      sat: [
+        L.tileLayer(esri + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: 'Imagens &copy; Esri, Maxar, Earthstar Geographics' }),
+        L.tileLayer(esri + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 })
+      ],
+      map: [L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' })]
+    };
+    MAP.map = map; MAP.el = slot; MAP.key = key;
+    setLayer(cur ? 'sat' : state.layer);
+    const ok = FEED.status === 'ok', group = L.layerGroup().addTo(map);
+    const pinIcon = (cls, txt) => L.divIcon({ className: 'pinwrap', iconSize: [44, 44], iconAnchor: [22, 22], html: '<span class="pin ' + cls + '"><b>' + txt + '</b></span>' });
+    const drawPins = () => {
+      group.clearLayers();
+      const groups = [];
+      SPOTS.forEach(s => {
+        const pt = map.latLngToLayerPoint([s.lat, s.lon]);
+        const g = groups.find(g => g.pt.distanceTo(pt) < 46);
+        if (g) g.spots.push(s); else groups.push({ pt, spots: [s] });
+      });
+      groups.forEach(({ spots }) => {
+        if (spots.length > 1) {
+          const lat = spots.reduce((a, s) => a + s.lat, 0) / spots.length, lon = spots.reduce((a, s) => a + s.lon, 0) / spots.length;
+          const label = spots.length + ' praias: ' + spots.map(s => s.name).join(', ') + '. Aproximar';
+          const m = L.marker([lat, lon], { title: label, alt: label, riseOnHover: true, keyboard: true, zIndexOffset: 500, icon: pinIcon('grp', spots.length) }).addTo(group);
+          m.bindTooltip(spots.length + ' praias<span>' + spots.map(s => s.name + (ok ? ' ' + fmt(atNow(s).v) + ' m' : '')).join(' · ') + '</span>', { className: 'tip', direction: 'top', offset: [0, -20] });
+          m.on('click', () => map.fitBounds(spots.map(s => [s.lat, s.lon]), { padding: [70, 70], maxZoom: 14 }));
+          return;
+        }
+        const s = spots[0], n = ok ? atNow(s) : null, me = cur && s.id === cur.id;
+        const label = s.name + (n ? ', ' + fmt(n.v) + ' m agora' : '') + (me ? '' : '. Abrir previsão');
+        const m = L.marker([s.lat, s.lon], { title: label, alt: label, riseOnHover: true, keyboard: true, zIndexOffset: me ? 1000 : 0, icon: pinIcon(me ? 'cur' : cur ? 'oth' : '', n ? fmt(n.v) : '•') }).addTo(group);
+        m.bindTooltip(s.name + '<span>' + s.city + (n ? ' · ' + fmt(n.v) + ' m · ' + n.p + ' s' : '') + '</span>', { className: 'tip', direction: 'top', offset: [0, -20] });
+        if (!me) m.on('click', () => { location.hash = 'spot-' + s.id; });
+      });
+    };
+    if (cur) map.setView([cur.lat, cur.lon], 15);
+    else map.fitBounds(SPOTS.map(s => [s.lat, s.lon]), { padding: [40, 40], maxZoom: 12 });
+    drawPins();
+    map.on('zoomend', drawPins);
+  }).catch(() => {
+    if (!slot.isConnected) return;
+    slot.innerHTML = '<div class="state error" role="status">' + ICON.info + '<div><b>Não foi possível carregar o mapa.</b><span>Confira sua conexão e tente novamente.</span></div><button class="btn" type="button" data-mapretry>Tentar novamente</button></div>';
+  });
 }
 
 /* ---------- Atualização dinâmica da página de spot ---------- */
@@ -747,14 +873,15 @@ function paint() {
 function parseRoute() {
   const h = location.hash.slice(1);
   if (h.startsWith('spot-')) return { name: 'spot', id: h.slice(5) };
-  return { name: ['regioes', 'spots', 'sobre'].includes(h) ? h : 'home' };
+  return { name: ['regioes', 'spots', 'mapa', 'sobre'].includes(h) ? h : 'home' };
 }
 function render(scroll) {
   const r = state.route = parseRoute();
-  const body = r.name === 'home' ? home() : r.name === 'regioes' ? regioes() : r.name === 'spots' ? spotsPage() : r.name === 'sobre' ? sobre() : spotPage(r.id);
+  const body = r.name === 'home' ? home() : r.name === 'regioes' ? regioes() : r.name === 'spots' ? spotsPage() : r.name === 'sobre' ? sobre() : r.name === 'mapa' ? mapaPage() : spotPage(r.id);
   $('#notice').innerHTML = (FEED.status === 'stale' ? stateBlock('stale') : '') +
     '<div class="notice">' + ICON.info + '<span>Dados de exemplo. Os valores desta versão são fictícios e mostram como a plataforma funciona. A previsão real será conectada antes do lançamento.</span></div>';
   $('#app').innerHTML = body;
+  mountMap(r.name === 'spot' ? 'spot-' + r.id : r.name);
   $('#top').classList.toggle('nosearch', r.name === 'home');
   paintHero();
   if (r.name === 'home') { if (geo.status === 'idle') requestGeo(); else paintNear(); }
@@ -822,6 +949,8 @@ document.addEventListener('click', e => {
   if (go) { const [id, d] = go.dataset.go.split(':'); state.pendingDay = +d; if (location.hash === '#spot-' + id) { state.day = +d; state.hour = null; render(false); state.pendingDay = null; } else location.hash = 'spot-' + id; return; }
   const dy = t.closest('[data-day]'); if (dy) { state.day = +dy.dataset.day; state.hour = null; render(false); return; }
   const so = t.closest('[data-sort]'); if (so) { state.sort = so.dataset.sort; render(false); return; }
+  const ly = t.closest('[data-layer]'); if (ly) { setLayer(ly.dataset.layer); return; }
+  if (t.closest('[data-mapretry]')) { render(false); return; }
   if (t.closest('[data-retry]')) { FEED.status = 'ok'; render(false); return; }
   const hr = t.closest('[data-hour]'); if (hr) pickHour(hr);
 });
