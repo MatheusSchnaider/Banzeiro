@@ -254,6 +254,18 @@ section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
 .day[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .day[aria-pressed="true"] .bar span { background: var(--accent); }
 .day[aria-pressed="true"] .hv { color: var(--fg); font-weight: 700; }
+.day .dq { font: 700 11px var(--ui); font-variant-numeric: tabular-nums; margin-top: 4px; padding: 1px 6px; border-radius: 999px; color: var(--muted); border: 1px solid var(--line); }
+.day .dq.best { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.best2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.bestc { display: flex; flex-direction: column; gap: 8px; }
+.bestc .big { font: 700 22px/1.2 var(--ui); }
+.bestc .sc { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font: 500 14px var(--ui); color: var(--muted); }
+.bestc .sc b { font: 800 30px/1 var(--ui); color: var(--fg); font-variant-numeric: tabular-nums; }
+.bestc .sc .tag { font: 700 12px var(--ui); padding: 3px 10px; border-radius: 999px; background: var(--accent); color: var(--on-accent); }
+.bestc p { margin: 0; color: var(--muted); font-size: 14px; }
+.bestc p b { color: var(--fg); font-weight: 600; }
+.bestc .btn { align-self: flex-start; margin-top: auto; }
+.bestc .none { color: var(--muted); }
 .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .metric { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
 .metric .lab { display: flex; align-items: center; gap: 6px; font: 500 12px var(--ui); color: var(--muted); }
@@ -376,7 +388,7 @@ footer p { margin: 4px 0 0; }
   <footer>
     <div><div class="sig">BANZEIRO</div><p>O mar não para.</p><p>Previsão, ondas e condições do mar para quem vive o surf.</p></div>
     <div><b>Fontes e metodologia</b><p>Previsão de ondas, vento e temperatura da água: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt_BR" target="_blank" rel="noopener">CC BY 4.0</a>. Modelo de ondas MFWAM, da Météo-France.</p><p><a href="#sobre">Como interpretar os dados</a></p></div>
-    <div><b>Projeto</b><p>Piloto no litoral de Santa Catarina.</p><p>Contato: em breve.</p><p>A previsão é uma estimativa e pode mudar conforme as condições locais.</p></div>
+    <div><b>Projeto</b><p>Piloto no litoral de Santa Catarina.</p><p>Contato: <a href="https://www.instagram.com/banzeirosurf/" target="_blank" rel="noopener">@banzeirosurf</a> no Instagram</p><p>A previsão é uma estimativa e pode mudar conforme as condições locais.</p></div>
   </footer>
 </div>
 
@@ -511,6 +523,70 @@ function windInfo(s, deg) {
   return { key, label: w[0], short: w[0].toLowerCase(), desc: w[1], cls: w[2] };
 }
 const atNow = s => hourData(s, 0).find(p => p.h === nowHour());
+
+/* ---------- Nota do dia (experimental) ----------
+   Cada hora entre 06h e 18h recebe uma nota de 0 a 10 a partir de quatro fatores:
+   altura das ondas, período, direção da ondulação em relação à praia e vento (tipo e força).
+   A nota do dia é a média da melhor janela de 3 horas seguidas. Não considera maré nem fundo. */
+const SH0 = 6, SH1 = 18, WIN = 3;
+const angDiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+function hourScore(s, p) {
+  const v = p.v;
+  const H = v < 0.3 ? 0 : v < 1 ? (v - 0.3) / 0.7 : v <= 2.2 ? 1 : Math.max(0.5, 1 - (v - 2.2) / 1.8 * 0.5);
+  const P = clamp((Math.max(p.p, p.sp) - 4) / 6, 0, 1);
+  const d = angDiff(p.sdeg, s.face), E = d <= 45 ? 1 : d >= 100 ? 0.1 : 1 - (d - 45) / 55 * 0.9;
+  const wk = windInfo(s, p.wdeg).key, k = p.k;
+  const W = wk === 'terral' || wk === 'terral_lat' ? (k <= 20 ? 1 : k <= 30 ? 0.7 : 0.4)
+    : wk === 'lateral' ? (k <= 10 ? 0.8 : k <= 20 ? 0.5 : 0.3)
+    : (k <= 6 ? 0.7 : k <= 12 ? 0.45 : k <= 20 ? 0.25 : 0.1);
+  return 10 * H * (0.3 + 0.7 * (0.4 * P + 0.25 * E + 0.35 * W));
+}
+const scoreWord = n => n >= 8 ? 'Muito bom' : n >= 6 ? 'Bom' : n >= 4 ? 'Regular' : 'Fraco';
+const exposeWord = (s, deg) => { const d = angDiff(deg, s.face); return d <= 45 ? 'chega de frente para a praia' : d <= 80 ? 'chega de lado na praia' : 'chega pouco na praia, que está protegida dessa direção'; };
+const usable = (i, p) => p.h >= SH0 && p.h < SH1 && (i > 0 || p.h >= nowHour());
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+function dayBest(s, i) {
+  const pts = hourData(s, i).filter(p => usable(i, p));
+  let best = null;
+  for (let k = 0; k + WIN <= pts.length; k++) {
+    const w = pts.slice(k, k + WIN);
+    if (w[WIN - 1].h - w[0].h !== WIN - 1) continue;
+    const sc = w.reduce((a, p) => a + hourScore(s, p), 0) / WIN;
+    if (!best || sc > best.score + 1e-9) best = { i, score: sc, h0: w[0].h, h1: w[WIN - 1].h + 1, w };
+  }
+  return best;
+}
+function weekBest(s) {
+  const days = dates.map((d, i) => dayBest(s, i));
+  const top = days.filter(Boolean).reduce((a, b) => !a || b.score > a.score + 1e-9 ? b : a, null);
+  return { days, top };
+}
+function bestSwell(s) {
+  let best = null;
+  dates.forEach((d, i) => hourData(s, i).filter(p => usable(i, p)).forEach(p => {
+    const d2 = angDiff(p.sdeg, s.face), E = d2 <= 45 ? 1 : d2 >= 100 ? 0.1 : 1 - (d2 - 45) / 55 * 0.9;
+    const e = p.sh * p.sh * Math.max(p.sp, 1) * E;
+    if (!best || e > best.e + 1e-9) best = { i, p, e };
+  }));
+  return best;
+}
+function bestSection(s) {
+  const { days, top } = weekBest(s), bsw = bestSwell(s);
+  const avg = k => top.w.reduce((a, p) => a + p[k], 0) / top.w.length;
+  const mid = top ? top.w[1] : null;
+  const c1 = top ? '<div class="card bestc"><span class="label">Melhor dia</span><div class="big">' + (top.i === 0 ? 'Hoje' : cap(dayLong(top.i))) + '</div>' +
+    '<div class="sc"><b>' + fmt(top.score) + '</b>de 10<span class="tag">' + scoreWord(top.score) + '</span></div>' +
+    '<p>Melhor janela: <b>' + pad(top.h0) + 'h às ' + pad(top.h1) + 'h</b></p>' +
+    '<p>Ondas de <b>' + fmt(avg('v')) + ' m</b>, período de <b>' + Math.round(Math.max(avg('p'), avg('sp'))) + ' s</b>, ondulação do ' + DIR_NAME[mid.sd] + ' (' + exposeWord(s, mid.sdeg) + '). Vento <b>' + windInfo(s, mid.wdeg).short + ' ' + windStrength(mid.k) + '</b>, ' + mid.k + ' km/h.</p>' +
+    '<button class="btn" type="button" data-pick="' + top.i + ':' + mid.h + '">Ver esse dia</button></div>'
+    : '<div class="card bestc"><span class="label">Melhor dia</span><p class="none">Sem horários de surf suficientes na previsão.</p></div>';
+  const c2 = bsw ? '<div class="card bestc"><span class="label">Melhor ondulação</span><div class="big">' + (bsw.i === 0 ? 'Hoje' : cap(dayLong(bsw.i))) + ', ' + pad(bsw.p.h) + 'h</div>' +
+    '<div class="sc"><b>' + fmt(bsw.p.sh) + ' m</b>de ondulação do ' + DIR_NAME[bsw.p.sd] + ' (' + DIR_PT[bsw.p.sd] + ')</div>' +
+    '<p>Período de <b>' + bsw.p.sp + ' s</b>. A ondulação ' + exposeWord(s, bsw.p.sdeg) + '. Ondas de ' + fmt(bsw.p.v) + ' m, vento ' + windInfo(s, bsw.p.wdeg).short + ' de ' + bsw.p.k + ' km/h.</p>' +
+    '<button class="btn" type="button" data-pick="' + bsw.i + ':' + bsw.p.h + '">Ver esse dia</button></div>' : '';
+  return { html: '<section><h2>Quando vale a pena?</h2><p class="sub">Nota experimental de 0 a 10, entre 06h e 18h, a partir da altura e do período das ondas, da direção da ondulação em relação à praia e do vento. Não considera maré nem fundo. <a href="#sobre-nota">Como calculamos</a></p>' +
+    '<div class="best2">' + c1 + c2 + '</div></section>', days, top };
+}
 
 /* ---------- Peças visuais ---------- */
 const ICON = {
@@ -751,9 +827,18 @@ function sobre() {
     '<h2>Por que a previsão não é garantia</h2><p>A previsão oceânica descreve uma área ampla. Na arrebentação, o resultado também depende de:</p><ul class="bul">' +
     '<li>fundo do mar e formato da praia;</li><li>maré;</li><li>orientação da praia;</li><li>vento local.</li></ul>' +
     '<p>Um ponto no mar aberto não representa necessariamente a onda que quebra na praia.</p>' +
+    '<h2 id="sobre-nota">Como calculamos o melhor dia</h2><p>Cada praia mostra uma nota experimental de 0 a 10 para cada dia, e o dia com a maior nota ganha a estrela de melhor dia.</p><ul class="bul">' +
+    li('Horários:', 'consideramos só das 06h às 18h. Hoje, só as próximas horas.') +
+    li('Altura das ondas:', 'abaixo de 0,3 m a nota é zero. Sobe até 1 m, fica no máximo entre 1 e 2,2 m e cai aos poucos acima disso.') +
+    li('Período:', 'quanto maior, melhor. Vai de 4 s (nota mínima) a 10 s ou mais (nota máxima). Usamos o maior entre o período das ondas e o da ondulação.') +
+    li('Direção da ondulação:', 'vale mais quando chega de frente para a praia e menos quando a praia está protegida daquela direção.') +
+    li('Vento:', 'terral e terral lateral até 20 km/h valem mais. Lateral e maral perdem pontos conforme ficam mais fortes.') +
+    li('Nota do dia:', 'média da melhor janela de 3 horas seguidas. A altura das ondas multiplica o resto: sem onda, a nota é baixa mesmo com vento bom.') +
+    li('Faixas:', 'Fraco (abaixo de 4), Regular (4 a 5,9), Bom (6 a 7,9) e Muito bom (8 ou mais).') + '</ul>' +
+    '<p>A melhor ondulação é o horário com a ondulação de mais energia (altura e período) que chega bem na praia.</p>' +
     '<h2>O que ainda não fazemos</h2><ul class="bul">' +
-    '<li>Não classificamos “melhores condições” nem damos notas às praias enquanto não houver uma metodologia validada e transparente.</li>' +
-    '<li>O BANZEIRO SCORE é uma funcionalidade futura.</li>' +
+    '<li>A nota do dia é experimental. Ela ainda está sendo comparada com outras previsões e com o mar de verdade, e não considera maré, fundo nem o tipo de onda de cada pico.</li>' +
+    '<li>O BANZEIRO SCORE, uma nota validada pico a pico, é uma funcionalidade futura.</li>' +
     '<li>A classificação do vento em terral, maral e lateral usa a orientação aproximada de cada praia e será revisada pico a pico.</li></ul></section>';
 }
 function spotPage(id) {
@@ -765,14 +850,17 @@ function spotPage(id) {
   if (FEED.status === 'loading') return top + skeleton(4);
   if (FEED.status === 'error') return top + stateBlock('error');
   const pts = hourData(s, state.day);
+  const best = bestSection(s);
+  const dq = i => { const b = best.days[i]; return b ? '<span class="dq' + (best.top && best.top.i === i ? ' best' : '') + '">' + (best.top && best.top.i === i ? '★ ' : '') + fmt(b.score) + '</span>' : '<span class="dq">–</span>'; };
   const days = '<div class="days" role="group" aria-label="Escolha o dia">' + dates.map((d, i) =>
-    '<button class="day" type="button" data-day="' + i + '" aria-pressed="' + (i === state.day) + '" aria-label="' + dayLong(i) + ', altura máxima ' + fmt(dayMax(s, i)) + ' metros">' +
-    '<span class="wd">' + dayShort(i) + '</span><span class="dn">' + d.getDate() + '</span><span class="bar"><span style="height:' + Math.round(clamp(dayMax(s, i) / 3.2, 0.08, 1) * 40) + 'px"></span></span><span class="hv">' + fmt(dayMax(s, i)) + ' m</span></button>').join('') + '</div>';
+    '<button class="day" type="button" data-day="' + i + '" aria-pressed="' + (i === state.day) + '" aria-label="' + dayLong(i) + ', altura máxima ' + fmt(dayMax(s, i)) + ' metros' + (best.days[i] ? ', nota ' + fmt(best.days[i].score) + ' de 10, ' + scoreWord(best.days[i].score) : '') + (best.top && best.top.i === i ? ', melhor dia' : '') + '">' +
+    '<span class="wd">' + dayShort(i) + '</span><span class="dn">' + d.getDate() + '</span><span class="bar"><span style="height:' + Math.round(clamp(dayMax(s, i) / 3.2, 0.08, 1) * 40) + 'px"></span></span><span class="hv">' + fmt(dayMax(s, i)) + ' m</span>' + dq(i) + '</button>').join('') + '</div>';
   const table = '<details><summary>Ver dados em tabela</summary><div class="chartscroll"><table class="dt"><thead><tr><th>Hora</th><th>Ondas (m)</th><th>Período (s)</th><th>Vento (km/h)</th><th>Rajadas (km/h)</th></tr></thead><tbody>' +
     pts.map(p => '<tr><td>' + pad(p.h) + 'h</td><td>' + fmt(p.v) + '</td><td>' + p.p + '</td><td>' + p.k + ' de ' + DIR_PT[p.wd] + ' (' + windInfo(s, p.wdeg).short + ')</td><td>' + p.g + '</td></tr>').join('') + '</tbody></table></div></details>';
   const f = FEED;
   return top +
-    '<section><h2>Próximos dias</h2><p class="sub" style="margin-bottom:12px">Altura máxima prevista em cada dia. Escolha um dia para ver os detalhes.</p>' + days + '</section>' +
+    '<section><h2>Próximos dias</h2><p class="sub" style="margin-bottom:12px">Altura máxima prevista e nota de cada dia, de 0 a 10. A estrela marca o melhor dia. Escolha um dia para ver os detalhes.</p>' + days + '</section>' +
+    best.html +
     '<section><h2>O que está previsto?</h2><p class="sub" id="hourlab"></p><div class="metrics" id="metrics"></div></section>' +
     '<section><h2>Como pode mudar?</h2><p class="sub">Altura das ondas ao longo do dia. Passe o cursor, toque ou use as setas para ver cada horário.</p>' +
     '<div class="card"><div class="readout" id="readout" aria-live="polite"></div><div class="chartscroll" id="chartwrap" tabindex="0" role="group" aria-label="Gráfico de altura das ondas. Use as setas para trocar o horário."><div id="chart"></div></div><div class="legend" id="legend"></div>' + table + '</div></section>' +
@@ -938,6 +1026,7 @@ function paint() {
 function parseRoute() {
   const h = location.hash.slice(1);
   if (h.startsWith('spot-')) return { name: 'spot', id: h.slice(5) };
+  if (h === 'sobre-nota') return { name: 'sobre', anchor: h };
   return { name: ['regioes', 'spots', 'mapa', 'sobre'].includes(h) ? h : 'home' };
 }
 function render(scroll) {
@@ -955,6 +1044,7 @@ function render(scroll) {
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   if (scroll) window.scrollTo(0, 0);
+  if (r.anchor && document.getElementById(r.anchor)) document.getElementById(r.anchor).scrollIntoView();
   paint();
 }
 window.addEventListener('hashchange', () => {
@@ -1011,6 +1101,7 @@ document.addEventListener('click', e => {
   if (t.closest('.slist a')) { hideLists(); const i = t.closest('[data-search]').querySelector('input'); i.value = ''; return; }
   const go = t.closest('[data-go]');
   if (go) { const [id, d] = go.dataset.go.split(':'); state.pendingDay = +d; if (location.hash === '#spot-' + id) { state.day = +d; state.hour = null; render(false); state.pendingDay = null; } else location.hash = 'spot-' + id; return; }
+  const pk = t.closest('[data-pick]'); if (pk) { const [d, h] = pk.dataset.pick.split(':').map(Number); state.day = d; state.hour = h; render(false); $('#hourlab').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const dy = t.closest('[data-day]'); if (dy) { state.day = +dy.dataset.day; state.hour = null; render(false); return; }
   const so = t.closest('[data-sort]'); if (so) { state.sort = so.dataset.sort; render(false); return; }
   const ly = t.closest('[data-layer]'); if (ly) { setLayer(ly.dataset.layer); return; }
