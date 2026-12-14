@@ -316,6 +316,7 @@ dl.facts dd { margin: 0; min-width: 0; }
 /* Mapa */
 .mapbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
 .mapbox { position: relative; height: clamp(420px, 68vh, 720px); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); isolation: isolate; }
+.mapbox.md { height: clamp(380px, 64vh, 600px); }
 .mapbox.sm { height: clamp(300px, 46vh, 440px); }
 .mapbox > .state { position: absolute; inset: 16px; margin: 0; height: max-content; }
 .mapbox .leaflet-container { font: 400 13px var(--text); }
@@ -327,7 +328,8 @@ dl.facts dd { margin: 0; min-width: 0; }
 .pinwrap:focus-visible .pin b { outline: 3px solid #F5F0E6; outline-offset: 2px; }
 .pin.cur b { min-width: 42px; height: 42px; font-size: 14px; border-width: 3px; }
 .pin.oth b { opacity: .85; }
-.pin.grp b { background: #F5F0E6; color: #173B48; border-color: var(--accent); border-width: 3px; font-size: 14px; }
+.pin.grp b { background: #F5F0E6; color: #173B48; border-color: var(--accent); border-width: 3px; font-size: 13px; min-width: 44px; height: 44px; line-height: 1; grid-auto-flow: row; align-content: center; gap: 1px; }
+.pin.grp b small { font: 700 8px/1 var(--ui); color: #4A6571; white-space: nowrap; }
 .leaflet-tooltip.tip { font: 600 13px var(--ui); color: #173B48; border: 0; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
 .leaflet-tooltip.tip span { display: block; font: 500 12px var(--text); color: #4A6571; }
 .maplinks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -632,7 +634,7 @@ function spotCard(s) {
 }
 
 /* ---------- Páginas ---------- */
-const state = { route: { name: 'home' }, day: 0, hour: null, sort: 'regiao', heroSpot: 'joaquina', layer: 'sat' };
+const state = { route: { name: 'home' }, day: 0, hour: null, sort: 'regiao', heroSpot: 'joaquina', layer: 'sat', mapRegion: 'all' };
 
 function barGroups() {
   return REGIONS.map(r => {
@@ -687,10 +689,10 @@ function home() {
     '<p class="lead">Previsão, ondas e condições do mar para quem vive o surf.</p>' + searchBox('s-hero', true) +
     '<div class="quick">' + FEATURED.map(id => '<a href="#spot-' + id + '">' + short(SP[id]) + '</a>').join('') + '<a href="#mapa">Todas as ' + SPOTS.length + ' praias</a></div></div><div class="hero-card" id="herocard"></div></section>' +
     '<section><h2>Melhor pico perto de você</h2><p class="sub">Ondas agora nos picos num raio de 50 a 100 km de onde você está.</p><div id="near"></div></section>' +
+    homeMap() +
     '<section><h2>Condições gerais do mar</h2><p class="sub">Ondas agora, às ' + pad(nh) + 'h. Em cada região, as duas praias com mais onda e a faixa de altura de todas.</p>' + gate(() => '<div class="bgroups">' + barGroups() + '</div>') + '</section>' +
     '<section><h2>Explorar por estado</h2><p class="sub">O piloto começa por Santa Catarina. Outros estados entram aos poucos.</p>' +
-    '<div class="cards"><a class="region" href="#regioes"><div class="nm">Santa Catarina</div><div class="rrows"><span>' + REGIONS.length + ' regiões · ' + SPOTS.length + ' praias</span></div><span class="cta">Ver regiões</span></a>' +
-    '<a class="region" href="#mapa"><div class="nm">Mapa das praias</div><div class="rrows"><span>Imagem de satélite com todos os picos</span></div><span class="cta">Abrir o mapa</span></a></div></section>';
+    '<div class="cards"><a class="region" href="#regioes"><div class="nm">Santa Catarina</div><div class="rrows"><span>' + REGIONS.length + ' regiões · ' + SPOTS.length + ' praias</span></div><span class="cta">Ver regiões</span></a></div></section>';
 }
 
 /* ---------- Pico perto de você ---------- */
@@ -865,13 +867,26 @@ function spotPage(id) {
 /* ---------- Mapa ---------- */
 const gmaps = s => 'https://www.google.com/maps/@?api=1&map_action=map&center=' + s.lat + ',' + s.lon + '&zoom=16&basemap=satellite';
 const gearth = s => 'https://earth.google.com/web/@' + s.lat + ',' + s.lon + ',0a,1800d,35y,' + s.face + 'h,55t,0r';
+const regionChips = () => '<div class="mapbar" role="group" aria-label="Ir para a região"><span class="label">Região</span>' +
+  [{ id: 'all', name: 'Todo o litoral' }].concat(REGIONS).map(r => '<button class="chip" type="button" data-mapregion="' + r.id + '" aria-pressed="' + (state.mapRegion === r.id) + '">' + r.name + '</button>').join('') + '</div>';
+const regionBounds = id => (id === 'all' ? SPOTS : RG[id].spots.map(x => SP[x])).map(s => [s.lat, s.lon]);
+function flyRegion(id) {
+  state.mapRegion = id;
+  document.querySelectorAll('[data-mapregion]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mapregion === id)));
+  if (MAP.map) MAP.map.flyToBounds(regionBounds(id), { padding: [50, 50], maxZoom: id === 'all' ? 12 : 13, duration: 0.8 });
+}
+function homeMap() {
+  return '<section><h2>Mapa das praias</h2><p class="sub">Escolha uma região e toque em um ponto para abrir a previsão da praia. O número é a altura das ondas agora, em metros. Pontos com mais de uma praia se abrem ao tocar.</p>' +
+    regionChips() + '<div class="mapbox md" id="mapslot"></div>' +
+    '<div class="maplinks"><a class="btn" href="#mapa">Abrir mapa completo</a></div></section>';
+}
 function mapaPage() {
   const ok = !!DATA, nh = nowHour();
   return '<section><h1>Mapa</h1><p class="sub" style="margin-top:8px">As praias do piloto em imagem de satélite. Cada ponto mostra a altura das ondas agora' + (ok ? ', às ' + pad(nh) + 'h' : '') + '. Toque em um ponto para abrir a previsão da praia.</p>' +
     '<div class="mapbar" role="group" aria-label="Tipo de mapa"><span class="label">Visualização</span>' +
     '<button class="chip" type="button" data-layer="sat" aria-pressed="' + (state.layer === 'sat') + '">Satélite</button>' +
     '<button class="chip" type="button" data-layer="map" aria-pressed="' + (state.layer === 'map') + '">Mapa</button></div>' +
-    '<div class="mapbox" id="mapslot"></div>' +
+    regionChips() + '<div class="mapbox" id="mapslot"></div>' +
     '<div class="mlist">' + REGIONS.flatMap(r => r.spots.map(id => SP[id])).map(s => '<a href="#spot-' + s.id + '"><span><b>' + s.name + '</b> · ' + s.city + '</span>' + (ok ? '<b>' + fmt(atNow(s).v) + ' m</b>' : '') + '</a>').join('') + '</div></section>';
 }
 const LEAFLET = {
@@ -910,7 +925,8 @@ function mountMap(key) {
     if (!slot.isConnected) return;
     slot.innerHTML = '';
     const cur = key.startsWith('spot-') ? SP[key.split('|')[0].slice(5)] : null;
-    const map = L.map(slot, { scrollWheelZoom: !cur, zoomControl: true, attributionControl: true });
+    const home = key.startsWith('home');
+    const map = L.map(slot, { scrollWheelZoom: !cur && !home, dragging: !(home && L.Browser.mobile), zoomControl: true, attributionControl: true });
     const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
     MAP.layers = {
       sat: [
@@ -928,14 +944,14 @@ function mountMap(key) {
       const groups = [];
       SPOTS.forEach(s => {
         const pt = map.latLngToLayerPoint([s.lat, s.lon]);
-        const g = groups.find(g => g.pt.distanceTo(pt) < 46);
+        const g = groups.find(g => g.pt.distanceTo(pt) < 38);
         if (g) g.spots.push(s); else groups.push({ pt, spots: [s] });
       });
       groups.forEach(({ spots }) => {
         if (spots.length > 1) {
           const lat = spots.reduce((a, s) => a + s.lat, 0) / spots.length, lon = spots.reduce((a, s) => a + s.lon, 0) / spots.length;
-          const label = spots.length + ' praias: ' + spots.map(s => s.name).join(', ') + '. Aproximar';
-          const m = L.marker([lat, lon], { title: label, alt: label, riseOnHover: true, keyboard: true, zIndexOffset: 500, icon: pinIcon('grp', spots.length) }).addTo(group);
+          const label = spots.length + ' praias: ' + spots.map(s => s.name).join(', ') + (ok ? '. Até ' + fmt(Math.max(...spots.map(s => atNow(s).v))) + ' m agora' : '') + '. Aproximar';
+          const m = L.marker([lat, lon], { title: label, alt: label, riseOnHover: true, keyboard: true, zIndexOffset: 500, icon: pinIcon('grp', ok ? fmt(Math.max(...spots.map(s => atNow(s).v))) + '<small>' + spots.length + ' praias</small>' : spots.length) }).addTo(group);
           m.bindTooltip(spots.length + ' praias<span>' + spots.map(s => s.name + (ok ? ' ' + fmt(atNow(s).v) + ' m' : '')).join(' · ') + '</span>', { className: 'tip', direction: 'top', offset: [0, -20] });
           m.on('click', () => map.fitBounds(spots.map(s => [s.lat, s.lon]), { padding: [70, 70], maxZoom: 14 }));
           return;
@@ -948,7 +964,7 @@ function mountMap(key) {
       });
     };
     if (cur) map.setView([cur.lat, cur.lon], 15);
-    else map.fitBounds(SPOTS.map(s => [s.lat, s.lon]), { padding: [40, 40], maxZoom: 12 });
+    else map.fitBounds(regionBounds(state.mapRegion), { padding: [50, 50], maxZoom: state.mapRegion === 'all' ? 12 : 13 });
     drawPins();
     map.on('zoomend', drawPins);
   }).catch(() => {
@@ -1084,6 +1100,7 @@ document.addEventListener('click', e => {
   const pk = t.closest('[data-pick]'); if (pk) { const [d, h] = pk.dataset.pick.split(':').map(Number); state.day = d; state.hour = h; render(false); $('#hourlab').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const dy = t.closest('[data-day]'); if (dy) { state.day = +dy.dataset.day; state.hour = null; render(false); return; }
   const so = t.closest('[data-sort]'); if (so) { state.sort = so.dataset.sort; render(false); return; }
+  const mr = t.closest('[data-mapregion]'); if (mr) { flyRegion(mr.dataset.mapregion); return; }
   const ly = t.closest('[data-layer]'); if (ly) { setLayer(ly.dataset.layer); return; }
   if (t.closest('[data-mapretry]')) { render(false); return; }
   if (t.closest('[data-retry]')) { FEED.status = 'loading'; render(false); loadForecast(true).then(() => render(false)); return; }
