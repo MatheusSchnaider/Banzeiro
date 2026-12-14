@@ -125,6 +125,7 @@ main { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr); g
 .top > * { min-width: 0; }
 .hero { grid-template-columns: minmax(0, 1fr); }
 section > h2 { margin-bottom: 4px; }
+section { scroll-margin-top: 20px; }
 section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
 
 /* Home */
@@ -860,8 +861,8 @@ function spotPage(id) {
   const f = FEED;
   return top +
     '<section><h2>Próximos dias</h2><p class="sub" style="margin-bottom:12px">Altura máxima prevista e nota de cada dia, de 0 a 10. A estrela marca o melhor dia. Escolha um dia para ver os detalhes.</p>' + days + '</section>' +
-    best.html +
     '<section><h2>O que está previsto?</h2><p class="sub" id="hourlab"></p><div class="metrics" id="metrics"></div></section>' +
+    best.html +
     '<section><h2>Como pode mudar?</h2><p class="sub">Altura das ondas ao longo do dia. Passe o cursor, toque ou use as setas para ver cada horário.</p>' +
     '<div class="card"><div class="readout" id="readout" aria-live="polite"></div><div class="chartscroll" id="chartwrap" tabindex="0" role="group" aria-label="Gráfico de altura das ondas. Use as setas para trocar o horário."><div id="chart"></div></div><div class="legend" id="legend"></div>' + table + '</div></section>' +
     '<section><h2>O que influencia?</h2><p class="sub">De onde vêm a ondulação e o vento no horário escolhido.</p><div class="card" id="infl"></div></section>' +
@@ -1101,7 +1102,7 @@ document.addEventListener('click', e => {
   if (t.closest('.slist a')) { hideLists(); const i = t.closest('[data-search]').querySelector('input'); i.value = ''; return; }
   const go = t.closest('[data-go]');
   if (go) { const [id, d] = go.dataset.go.split(':'); state.pendingDay = +d; if (location.hash === '#spot-' + id) { state.day = +d; state.hour = null; render(false); state.pendingDay = null; } else location.hash = 'spot-' + id; return; }
-  const pk = t.closest('[data-pick]'); if (pk) { const [d, h] = pk.dataset.pick.split(':').map(Number); state.day = d; state.hour = h; render(false); $('#hourlab').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  const pk = t.closest('[data-pick]'); if (pk) { const [d, h] = pk.dataset.pick.split(':').map(Number); state.day = d; state.hour = h; render(false); $('#hourlab').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const dy = t.closest('[data-day]'); if (dy) { state.day = +dy.dataset.day; state.hour = null; render(false); return; }
   const so = t.closest('[data-sort]'); if (so) { state.sort = so.dataset.sort; render(false); return; }
   const ly = t.closest('[data-layer]'); if (ly) { setLayer(ly.dataset.layer); return; }
