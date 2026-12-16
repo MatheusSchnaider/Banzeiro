@@ -23,3 +23,12 @@ A página **Mapa** (`#mapa`) mostra as praias em imagem de satélite, com um pon
 2. Source: Deploy from a branch
 3. Branch: `main`, pasta `/ (root)`, Save
 4. O site fica em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
+
+## SEO e arquivos do site
+
+- `index.html`: título, descrição, URL canônica, Open Graph, Twitter Cards, dados estruturados (`WebSite`) e ícones. O título da aba muda em cada página (praia, mapa, regiões, sobre).
+- `og-image.png` (1200 × 630): imagem que aparece ao compartilhar o link. `favicon.svg`, `favicon-48.png` e `apple-touch-icon.png`: ícones.
+- `404.html`: página de erro com a identidade do site. Usa caminhos absolutos (`/Banzeiro/...`) porque aparece em qualquer endereço inexistente.
+- `sitemap.xml` e `robots.txt`: o site é uma página só com rotas por `#`, que os buscadores não tratam como páginas separadas, então o sitemap lista apenas a página inicial.
+- Num site de projeto do GitHub Pages (`usuario.github.io/Banzeiro/`), os buscadores só leem o `robots.txt` na raiz do domínio, então o daqui só vale com domínio próprio. Até lá, envie o sitemap pelo Google Search Console.
+- Se o site mudar de endereço (por exemplo, um domínio próprio), atualize a URL em `index.html` (canônica, `og:url`, `og:image`, `twitter:image` e JSON-LD), em `sitemap.xml`, em `robots.txt` e os caminhos `/Banzeiro/` do `404.html`.

@@ -3,9 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Banzeiro</title>
-<meta name="description" content="Banzeiro: previsão, ondas e condições do mar para quem vive o surf. Praias de Santa Catarina.">
+<title>Banzeiro · Previsão de ondas e surf em Santa Catarina</title>
+<meta name="description" content="Previsão de ondas, vento e temperatura da água para 22 praias de Santa Catarina, de Itapoá a Imbituba. Melhor dia para surfar, mapa das praias e dados atualizados a cada hora.">
+<link rel="canonical" href="https://matheusschnaider.github.io/Banzeiro/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#E9E3D6">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Banzeiro">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://matheusschnaider.github.io/Banzeiro/">
+<meta property="og:title" content="Banzeiro · Previsão de ondas e surf em Santa Catarina">
+<meta property="og:description" content="Previsão de ondas, vento e temperatura da água para 22 praias de Santa Catarina, de Itapoá a Imbituba. Melhor dia para surfar, mapa das praias e dados atualizados a cada hora.">
+<meta property="og:image" content="https://matheusschnaider.github.io/Banzeiro/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Banzeiro, Surf &amp; Ocean Data: previsão de ondas para 22 praias de Santa Catarina.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Banzeiro · Previsão de ondas e surf em Santa Catarina">
+<meta name="twitter:description" content="Previsão de ondas, vento e temperatura da água para 22 praias de Santa Catarina, de Itapoá a Imbituba. Melhor dia para surfar, mapa das praias e dados atualizados a cada hora.">
+<meta name="twitter:image" content="https://matheusschnaider.github.io/Banzeiro/og-image.png">
+<meta name="twitter:image:alt" content="Banzeiro, Surf &amp; Ocean Data: previsão de ondas para 22 praias de Santa Catarina.">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "WebSite", "name": "Banzeiro", "alternateName": "Banzeiro Surf & Ocean Data", "url": "https://matheusschnaider.github.io/Banzeiro/", "inLanguage": "pt-BR",
+ "description": "Previsão de ondas, vento e temperatura da água para 22 praias de Santa Catarina, de Itapoá a Imbituba. Melhor dia para surfar, mapa das praias e dados atualizados a cada hora.", "sameAs": ["https://www.instagram.com/banzeirosurf/"]}
+</script>
 <style>body{margin:0}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1024,6 +1049,12 @@ function paint() {
 }
 
 /* ---------- Roteamento e página ---------- */
+const SITE_TITLE = document.title;
+const PAGE_TITLES = { regioes: 'Regiões', spots: 'Spots', mapa: 'Mapa das praias', sobre: 'Sobre e metodologia' };
+function pageTitle(r) {
+  if (r.name === 'spot') return SP[r.id] ? SP[r.id].name + ' (' + SP[r.id].city + ') · Previsão de ondas · Banzeiro' : 'Praia não encontrada · Banzeiro';
+  return PAGE_TITLES[r.name] ? PAGE_TITLES[r.name] + ' · Banzeiro' : SITE_TITLE;
+}
 function parseRoute() {
   const h = location.hash.slice(1);
   if (h.startsWith('spot-')) return { name: 'spot', id: h.slice(5) };
@@ -1036,6 +1067,7 @@ function render(scroll) {
   $('#notice').innerHTML = (FEED.status === 'stale' ? stateBlock('stale') : '') +
     '';
   $('#app').innerHTML = body;
+  document.title = pageTitle(r);
   mountMap((r.name === 'spot' ? 'spot-' + r.id : r.name) + '|' + FEED.status + '|' + (DATA ? DATA.fetched : ''));
   $('#top').classList.toggle('nosearch', r.name === 'home');
   paintHero();
