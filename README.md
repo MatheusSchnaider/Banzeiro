@@ -17,6 +17,10 @@ Site estático de uma página (`index.html`), com previsão real para 22 praias 
 
 A página **Mapa** (`#mapa`) mostra as praias em imagem de satélite, com um ponto por praia que abre a previsão. Cada praia também tem um mapa de satélite e links para o Google Maps e o Google Earth. O mapa usa [Leaflet](https://leafletjs.com) com imagens da Esri (satélite) e do OpenStreetMap (mapa), sem chave de API.
 
+## Favoritas
+
+Em cada praia há o botão "Favoritar". A página "Minhas praias favoritas" (`#favoritas`) mostra as praias salvas, com a onda de agora e o melhor dia da semana, e leva à página de cada praia. As favoritas ficam salvas só no navegador da pessoa (localStorage), sem conta nem servidor.
+
 ## Publicar no GitHub Pages
 
 1. Settings > Pages
