@@ -255,7 +255,28 @@ section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
 /* Página de spot */
 .crumbs { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; }
 .crumbs a { color: var(--muted); }
-.head { display: grid; gap: 6px; }
+.head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 16px; }
+.head h1, .head .ct { grid-column: 1; }
+.head .favbtn { grid-column: 2; grid-row: 1 / span 2; }
+.favbtn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border: 1px solid var(--edge); background: transparent; color: var(--fg); border-radius: 10px; font: 600 14px var(--ui); white-space: nowrap; }
+.favbtn:hover { border-color: var(--accent); }
+.favbtn svg { flex: none; color: var(--accent-text); }
+.favbtn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.favbtn[aria-pressed="true"] svg { color: var(--on-accent); }
+.favbtn.sm { height: 36px; padding: 0 12px; font-size: 13px; }
+@media (max-width: 520px) { .head { grid-template-columns: minmax(0, 1fr); } .head .favbtn { grid-column: 1; grid-row: auto; justify-self: start; } }
+.favcount { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 700 11px var(--ui); vertical-align: 1px; }
+.favcount[hidden] { display: none; }
+.spot .nm .star { color: var(--accent-text); margin-left: 6px; font-size: 15px; }
+.favlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.favitem { display: flex; flex-direction: column; gap: 8px; }
+.favitem .spot { flex: 1; }
+.favitem .bestline { font-size: 13px; color: var(--muted); }
+.favitem .bestline b { color: var(--fg); font-weight: 600; }
+.favitem .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 4px; }
+.favempty { display: grid; gap: 12px; justify-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+.favempty p { margin: 0; color: var(--muted); max-width: 56ch; }
+.favempty .acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .head .ct { font-size: 15px; }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; min-width: 0; }
@@ -390,6 +411,7 @@ footer p { margin: 4px 0 0; }
       <a href="#regioes" data-nav="regioes">Regiões</a>
       <a href="#spots" data-nav="spots">Spots</a>
       <a href="#mapa" data-nav="mapa">Mapa</a>
+      <a href="#favoritas" data-nav="favoritas">Favoritas<span class="favcount" id="favcount" hidden></span></a>
       <a href="#sobre" data-nav="sobre">Sobre</a>
     </nav>
     <div class="tools">
@@ -651,10 +673,41 @@ function searchBox(id, hero) {
     (hero ? '<button class="btn" type="button" data-sgo>Buscar</button>' : '') + '</div>' +
     '<div class="slist" id="' + id + '-list" role="listbox" hidden></div></div>';
 }
+/* ---------- Favoritas (salvas só neste navegador) ---------- */
+const FAV_KEY = 'banzeiro-favoritas-v1';
+const STAR = f => '<svg width="16" height="16" viewBox="0 0 24 24" fill="' + (f ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>';
+let favs = (() => { try { const a = JSON.parse(localStorage.getItem(FAV_KEY)); return Array.isArray(a) ? a.filter(id => SP[id]) : []; } catch (e) { return []; } })();
+const isFav = id => favs.includes(id);
+function saveFavs() { try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch (e) { /* modo privado: vale só nesta visita */ } }
+function favButton(s, small) {
+  const on = isFav(s.id);
+  return '<button class="favbtn' + (small ? ' sm' : '') + '" type="button" data-fav="' + s.id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remover ' + s.name + ' das favoritas' : 'Adicionar ' + s.name + ' às favoritas') + '">' +
+    STAR(on) + '<span>' + (small ? (on ? 'Remover' : 'Favoritar') : (on ? 'Nas favoritas' : 'Favoritar')) + '</span></button>';
+}
+function syncFavCount() {
+  const el = $('#favcount'); if (!el) return;
+  el.textContent = favs.length; el.hidden = !favs.length;
+  el.setAttribute('aria-label', favs.length + (favs.length === 1 ? ' praia' : ' praias'));
+}
+function toggleFav(id) {
+  favs = isFav(id) ? favs.filter(x => x !== id) : favs.concat(id);
+  saveFavs(); syncFavCount();
+  if (state.route.name === 'favoritas') { render(false); return; }
+  document.querySelectorAll('[data-fav="' + id + '"]').forEach(b => { b.outerHTML = favButton(SP[id], b.classList.contains('sm')); });
+}
+function favoritas() {
+  const intro = '<section><h1>Minhas praias favoritas</h1><p class="sub" style="margin-top:8px">As praias que você favoritou, com a onda de agora e o melhor dia da semana. Elas ficam salvas só neste navegador.</p>';
+  if (!favs.length) return intro + '<div class="favempty"><b>Você ainda não tem praias favoritas.</b><p>Abra a página de uma praia e toque em <b>Favoritar</b>, ao lado do nome. Ela aparece aqui para você acompanhar mais rápido.</p>' +
+    '<div class="acts"><a class="btn" href="#spots">Ver todas as praias</a><a class="btn ghost" href="#mapa">Abrir o mapa</a></div></div></section>';
+  return intro + gate(() => '<div class="favlist">' + favs.map(id => {
+    const s = SP[id], b = weekBest(s).top;
+    return '<div class="favitem">' + spotCard(s) + '<div class="row"><span class="bestline">' + (b ? 'Melhor dia: <b>' + (b.i === 0 ? 'hoje' : dayShort(b.i) + ', ' + dates[b.i].getDate()) + '</b> · ' + fmt(b.score) + ' de 10, ' + scoreWord(b.score).toLowerCase() : 'Sem melhor dia na previsão') + '</span>' + favButton(s, true) + '</div></div>';
+  }).join('') + '</div>') + '</section>';
+}
 function spotCard(s) {
   const pts = hourData(s, 0), n = atNow(s), nh = nowHour();
   return '<a class="spot" href="#spot-' + s.id + '" aria-label="Ver previsão completa de ' + s.name + '">' +
-    '<div class="top2"><div><div class="nm">' + s.name + '</div><div class="ct">' + s.city + ' · ' + RG[s.region].name + '</div></div>' + spark(pts, nh) + '</div>' +
+    '<div class="top2"><div><div class="nm">' + s.name + (isFav(s.id) ? '<span class="star" aria-label="Favorita" title="Favorita">★</span>' : '') + '</div><div class="ct">' + s.city + ' · ' + RG[s.region].name + '</div></div>' + spark(pts, nh) + '</div>' +
     '<div><div class="val">' + fmt(n.v) + '<span class="u">m</span></div><div class="meta">' + n.p + ' s · ' + n.k + ' km/h ' + windInfo(s, n.wdeg).short + ' · agora, ' + pad(nh) + 'h</div></div>' +
     '<span class="cta">Ver previsão completa</span></a>';
 }
@@ -857,7 +910,7 @@ function spotPage(id) {
   if (!s) return stateBlock('notfound') + '<p><a class="btn" href="#spots">Ver todas as praias</a></p>';
   const reg = RG[s.region];
   const top = '<div class="crumbs"><a href="#home">Home</a><span>/</span><a href="#regioes">Santa Catarina</a><span>/</span><span>' + reg.name + '</span></div>' +
-    '<div class="head"><h1>' + s.name + '</h1><div class="ct">' + s.city + ', SC</div></div>';
+    '<div class="head"><h1>' + s.name + '</h1><div class="ct">' + s.city + ', SC</div>' + favButton(s) + '</div>';
   if (FEED.status === 'loading') return top + skeleton(4);
   if (FEED.status === 'error') return top + stateBlock('error');
   const pts = hourData(s, state.day);
@@ -1050,7 +1103,7 @@ function paint() {
 
 /* ---------- Roteamento e página ---------- */
 const SITE_TITLE = document.title;
-const PAGE_TITLES = { regioes: 'Regiões', spots: 'Spots', mapa: 'Mapa das praias', sobre: 'Sobre e metodologia' };
+const PAGE_TITLES = { regioes: 'Regiões', spots: 'Spots', mapa: 'Mapa das praias', favoritas: 'Minhas praias favoritas', sobre: 'Sobre e metodologia' };
 function pageTitle(r) {
   if (r.name === 'spot') return SP[r.id] ? SP[r.id].name + ' (' + SP[r.id].city + ') · Previsão de ondas · Banzeiro' : 'Praia não encontrada · Banzeiro';
   return PAGE_TITLES[r.name] ? PAGE_TITLES[r.name] + ' · Banzeiro' : SITE_TITLE;
@@ -1059,11 +1112,11 @@ function parseRoute() {
   const h = location.hash.slice(1);
   if (h.startsWith('spot-')) return { name: 'spot', id: h.slice(5) };
   if (h === 'sobre-nota') return { name: 'sobre', anchor: h };
-  return { name: ['regioes', 'spots', 'mapa', 'sobre'].includes(h) ? h : 'home' };
+  return { name: ['regioes', 'spots', 'mapa', 'favoritas', 'sobre'].includes(h) ? h : 'home' };
 }
 function render(scroll) {
   const r = state.route = parseRoute();
-  const body = r.name === 'home' ? home() : r.name === 'regioes' ? regioes() : r.name === 'spots' ? spotsPage() : r.name === 'sobre' ? sobre() : r.name === 'mapa' ? mapaPage() : spotPage(r.id);
+  const body = r.name === 'home' ? home() : r.name === 'regioes' ? regioes() : r.name === 'spots' ? spotsPage() : r.name === 'sobre' ? sobre() : r.name === 'mapa' ? mapaPage() : r.name === 'favoritas' ? favoritas() : spotPage(r.id);
   $('#notice').innerHTML = (FEED.status === 'stale' ? stateBlock('stale') : '') +
     '';
   $('#app').innerHTML = body;
@@ -1134,6 +1187,7 @@ document.addEventListener('click', e => {
   const pk = t.closest('[data-pick]'); if (pk) { const [d, h] = pk.dataset.pick.split(':').map(Number); state.day = d; state.hour = h; render(false); $('#hourlab').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const dy = t.closest('[data-day]'); if (dy) { state.day = +dy.dataset.day; state.hour = null; render(false); return; }
   const so = t.closest('[data-sort]'); if (so) { state.sort = so.dataset.sort; render(false); return; }
+  const fv = t.closest('[data-fav]'); if (fv) { toggleFav(fv.dataset.fav); const nb = document.querySelector('[data-fav="' + fv.dataset.fav + '"]'); if (nb && state.route.name !== 'favoritas') nb.focus(); return; }
   const mr = t.closest('[data-mapregion]'); if (mr) { flyRegion(mr.dataset.mapregion); return; }
   const ly = t.closest('[data-layer]'); if (ly) { setLayer(ly.dataset.layer); return; }
   if (t.closest('[data-mapretry]')) { render(false); return; }
@@ -1166,6 +1220,7 @@ $('#menu').addEventListener('click', () => {
 });
 
 $('#s-head').outerHTML = searchBox('s-head', false).replace('<div class="search"', '<div class="search" style="grid-area:search"');
+syncFavCount();
 loadForecast(false).then(changed => { if (changed) render(false); });
 render(false);
 syncTheme();
