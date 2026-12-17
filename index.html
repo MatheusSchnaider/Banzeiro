@@ -256,8 +256,8 @@ section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
 .crumbs { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; }
 .crumbs a { color: var(--muted); }
 .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 16px; }
-.head h1, .head .ct { grid-column: 1; }
-.head .favbtn { grid-column: 2; grid-row: 1 / span 2; }
+.head h1, .head .ct, .head .sealrow { grid-column: 1; }
+.head .favbtn { grid-column: 2; grid-row: 1 / span 3; }
 .favbtn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border: 1px solid var(--edge); background: transparent; color: var(--fg); border-radius: 10px; font: 600 14px var(--ui); white-space: nowrap; }
 .favbtn:hover { border-color: var(--accent); }
 .favbtn svg { flex: none; color: var(--accent-text); }
@@ -267,6 +267,16 @@ section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
 @media (max-width: 520px) { .head { grid-template-columns: minmax(0, 1fr); } .head .favbtn { grid-column: 1; grid-row: auto; justify-self: start; } }
 .favcount { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 700 11px var(--ui); vertical-align: 1px; }
 .favcount[hidden] { display: none; }
+.ctas { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn.big { height: 46px; padding: 0 20px; font-size: 15px; border-radius: 11px; }
+.btn.big:not(.ghost):hover { filter: brightness(1.08); }
+@media (max-width: 520px) { .ctas { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .ctas .btn { justify-content: center; padding: 0 10px; } .ctas .btn:first-child { grid-column: 1 / -1; } }
+.seal { display: inline-flex; align-items: center; gap: 7px; font: 500 12px/1.3 var(--ui); color: var(--muted); }
+.sdot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); flex: none; }
+.seal.stale .sdot { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent); }
+.seal.stale { color: var(--warn); }
+.hc-foot .seal { flex-basis: 100%; }
+.sealrow { margin: 2px 0 0; }
 .spot .nm .star { color: var(--accent-text); margin-left: 6px; font-size: 15px; }
 .favlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 .favitem { display: flex; flex-direction: column; gap: 8px; }
@@ -534,7 +544,9 @@ function writeStore(d) { try { localStorage.setItem(STORE, JSON.stringify(d)); }
 function useData(d, status) {
   DATA = d; FEED.status = status;
   const t = tzParts(new Date(d.fetched)), today = tzParts(new Date());
-  FEED.updated = (t.day === today.day ? 'hoje' : t.day + '/' + t.month) + ' às ' + t.hour + ':' + t.minute + ' (horário de Brasília)';
+  FEED.stamp = (t.day === today.day ? 'hoje' : t.day + '/' + t.month) + ' às ' + t.hour + ':' + t.minute;
+  FEED.when = (t.day === today.day ? '' : t.day + '/' + t.month + ' ') + t.hour + ':' + t.minute;
+  FEED.updated = FEED.stamp + ' (horário de Brasília)';
 }
 let loadingP = null;
 function loadForecast(force) {
@@ -704,12 +716,19 @@ function favoritas() {
     return '<div class="favitem">' + spotCard(s) + '<div class="row"><span class="bestline">' + (b ? 'Melhor dia: <b>' + (b.i === 0 ? 'hoje' : dayShort(b.i) + ', ' + dates[b.i].getDate()) + '</b> · ' + fmt(b.score) + ' de 10, ' + scoreWord(b.score).toLowerCase() : 'Sem melhor dia na previsão') + '</span>' + favButton(s, true) + '</div></div>';
   }).join('') + '</div>') + '</section>';
 }
+function seal() {
+  if (!FEED.stamp || !DATA) return '';
+  const st = FEED.status === 'stale';
+  const tip = 'Previsão da ' + FEED.source + ', modelo de ondas MFWAM (Météo-France). Dados buscados ' + FEED.updated + (st ? '. Não foi possível atualizar: estes dados podem estar velhos.' : '. Atualiza a cada hora.');
+  return '<span class="seal' + (st ? ' stale' : '') + '" title="' + tip + '"><span class="sdot" aria-hidden="true"></span>' +
+    '<span>' + FEED.source + ' · ' + (st ? 'desatualizado · ' : 'atualizado ') + FEED.when + '</span></span>';
+}
 function spotCard(s) {
   const pts = hourData(s, 0), n = atNow(s), nh = nowHour();
   return '<a class="spot" href="#spot-' + s.id + '" aria-label="Ver previsão completa de ' + s.name + '">' +
     '<div class="top2"><div><div class="nm">' + s.name + (isFav(s.id) ? '<span class="star" aria-label="Favorita" title="Favorita">★</span>' : '') + '</div><div class="ct">' + s.city + ' · ' + RG[s.region].name + '</div></div>' + spark(pts, nh) + '</div>' +
     '<div><div class="val">' + fmt(n.v) + '<span class="u">m</span></div><div class="meta">' + n.p + ' s · ' + n.k + ' km/h ' + windInfo(s, n.wdeg).short + ' · agora, ' + pad(nh) + 'h</div></div>' +
-    '<span class="cta">Ver previsão completa</span></a>';
+    seal() + '<span class="cta">Ver previsão completa</span></a>';
 }
 
 /* ---------- Páginas ---------- */
@@ -760,15 +779,17 @@ function paintHero() {
     '<div class="hc-main"><div><div class="label">Agora, ' + pad(nh) + 'h · ' + s.city + '</div><div class="hc-val">' + fmt(n.v) + '<span class="u">m</span></div></div>' +
     '<div class="hc-stats"><span>Período <b>' + n.p + ' s</b></span><span>Vento <b>' + n.k + ' km/h · ' + windInfo(s, n.wdeg).short + '</b></span><span>Ondulação <b>' + DIR_PT[n.sd] + '</b></span></div></div>' +
     '<div class="hc-chart" aria-live="polite">' + svg + '<div class="hc-x">' + xl + '</div></div></div>' +
-    '<div class="hc-foot"><span>Maior: ' + fmt(mx.v) + ' m às ' + pad(mx.h) + 'h · Menor: ' + fmt(mn.v) + ' m às ' + pad(mn.h) + 'h</span><a href="#spot-' + s.id + '">Ver previsão completa</a></div>' + waves;
+    '<div class="hc-foot"><span>Maior: ' + fmt(mx.v) + ' m às ' + pad(mx.h) + 'h · Menor: ' + fmt(mn.v) + ' m às ' + pad(mn.h) + 'h</span><a href="#spot-' + s.id + '">Ver previsão completa</a>' + seal() + '</div>' + waves;
 }
 function home() {
   const nh = nowHour();
   return '<section class="herogrid"><div class="hero"><span class="label">Previsão de ondas · Santa Catarina</span><h1>Encontre seu próximo pico.</h1>' +
-    '<p class="lead">Previsão, ondas e condições do mar para quem vive o surf.</p>' + searchBox('s-hero', true) +
+    '<p class="lead">Previsão, ondas e condições do mar para quem vive o surf.</p>' +
+    '<div class="ctas"><a class="btn big" href="#condicoes">Ver condições agora</a><a class="btn ghost big" href="#mapa">Abrir mapa</a><a class="btn ghost big" href="#spots">Explorar picos de SC</a></div>' +
+    searchBox('s-hero', true) +
     '<div class="quick">' + FEATURED.map(id => '<a href="#spot-' + id + '">' + short(SP[id]) + '</a>').join('') + '<a href="#mapa">Todas as ' + SPOTS.length + ' praias</a></div></div><div class="hero-card" id="herocard"></div></section>' +
     '<section><h2>Melhor pico perto de você</h2><p class="sub">Ondas agora nos picos num raio de 50 a 100 km de onde você está.</p><div id="near"></div></section>' +
-    '<section><h2>Condições gerais do mar</h2><p class="sub">Ondas agora, às ' + pad(nh) + 'h. Em cada região, as duas praias com mais onda e a faixa de altura de todas.</p>' + gate(() => '<div class="bgroups">' + barGroups() + '</div>') + '</section>' +
+    '<section id="condicoes"><h2>Condições gerais do mar</h2><p class="sub">Ondas agora, às ' + pad(nh) + 'h. Em cada região, as duas praias com mais onda e a faixa de altura de todas.</p>' + gate(() => '<div class="bgroups">' + barGroups() + '</div>') + '</section>' +
     '<section><h2>Explorar por estado</h2><p class="sub">O piloto começa por Santa Catarina. Outros estados entram aos poucos.</p>' +
     '<div class="cards"><a class="region" href="#regioes"><div class="nm">Santa Catarina</div><div class="rrows"><span>' + REGIONS.length + ' regiões · ' + SPOTS.length + ' praias</span></div><span class="cta">Ver regiões</span></a></div></section>' +
     homeMap();
@@ -846,7 +867,7 @@ function paintNear() {
     '<a class="nm" href="#spot-' + bs.id + '">' + bs.name + '</a><div class="ct">' + bs.city + ' · ' + RG[bs.region].name + '</div>' +
     '<div class="hc-val">' + fmt(bn.v) + '<span class="u">m</span></div>' +
     '<div class="hc-stats"><span>Ondulação <b>' + fmt(bn.sh) + ' m do ' + DIR_PT[bn.sd] + '</b></span><span>Período <b>' + bn.p + ' s</b></span><span>Vento <b>' + bn.k + ' km/h · ' + windInfo(bs, bn.wdeg).short + '</b></span></div>' +
-    '<p class="chartnote">Agora, ' + pad(nh) + 'h. Critério: maior altura de onda no raio escolhido; em empate, vento mais fraco. Não considera maré, fundo nem orientação da praia.</p>' +
+    '<p class="chartnote">Agora, ' + pad(nh) + 'h. Critério: maior altura de onda no raio escolhido; em empate, vento mais fraco. Não considera maré, fundo nem orientação da praia.</p>' + seal() +
     '<a class="btn" href="#spot-' + bs.id + '">Ver previsão completa</a></div><div>' + miniChart(bs, 'hg2') + '</div></div>' +
     (others ? '<div class="others" aria-label="Outros picos no raio">' + others + '</div>' : '') + form + priv;
 }
@@ -910,7 +931,7 @@ function spotPage(id) {
   if (!s) return stateBlock('notfound') + '<p><a class="btn" href="#spots">Ver todas as praias</a></p>';
   const reg = RG[s.region];
   const top = '<div class="crumbs"><a href="#home">Home</a><span>/</span><a href="#regioes">Santa Catarina</a><span>/</span><span>' + reg.name + '</span></div>' +
-    '<div class="head"><h1>' + s.name + '</h1><div class="ct">' + s.city + ', SC</div>' + favButton(s) + '</div>';
+    '<div class="head"><h1>' + s.name + '</h1><div class="ct">' + s.city + ', SC</div>' + (DATA && FEED.status !== 'loading' ? '<div class="sealrow">' + seal() + '</div>' : '') + favButton(s) + '</div>';
   if (FEED.status === 'loading') return top + skeleton(4);
   if (FEED.status === 'error') return top + stateBlock('error');
   const pts = hourData(s, state.day);
@@ -1112,6 +1133,7 @@ function parseRoute() {
   const h = location.hash.slice(1);
   if (h.startsWith('spot-')) return { name: 'spot', id: h.slice(5) };
   if (h === 'sobre-nota') return { name: 'sobre', anchor: h };
+  if (h === 'condicoes') return { name: 'home', anchor: h };
   return { name: ['regioes', 'spots', 'mapa', 'favoritas', 'sobre'].includes(h) ? h : 'home' };
 }
 function render(scroll) {
@@ -1181,6 +1203,7 @@ document.addEventListener('click', e => {
   const t = e.target;
   if (!t.closest('[data-search]')) hideLists();
   const sgo = t.closest('[data-sgo]'); if (sgo) { goFirst(sgo.closest('[data-search]')); return; }
+  const jmp = t.closest('a[href="#condicoes"]'); if (jmp && state.route.name === 'home' && $('#condicoes')) { e.preventDefault(); $('#condicoes').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
   const rd = t.closest('[data-radius]'); if (rd) { geo.radius = +rd.dataset.radius; paintNear(); return; }
   if (t.closest('[data-geo]')) { geo.manual = false; requestGeo(); return; }
   if (t.closest('.slist a')) { hideLists(); const i = t.closest('[data-search]').querySelector('input'); i.value = ''; return; }
