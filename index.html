@@ -397,6 +397,14 @@ dl.facts dd { margin: 0; min-width: 0; }
 .mlist a span { color: var(--muted); }
 .mlist a b { font: 700 14px var(--ui); }
 
+/* Aviso de cookies do Google Analytics */
+.consent { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 1000; max-width: 560px; margin-left: auto; background: var(--fg); color: var(--bg); padding: 16px 18px; border-radius: 2px; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); display: grid; gap: 12px; font-size: 15px; }
+.consent p { margin: 0; }
+.consent a { color: inherit; }
+.consent .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.consent button { height: 38px; padding: 0 16px; border-radius: 2px; font: 700 14px var(--ui); border: 1px solid currentColor; background: transparent; color: inherit; }
+.consent button[data-consent="sim"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--muted); text-decoration: underline; }
 footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px 32px; font-size: 14px; color: var(--muted); }
 footer .sig { font: 800 18px var(--ui); color: var(--fg); }
 footer a { color: var(--muted); }
@@ -436,11 +444,36 @@ footer p { margin: 4px 0 0; }
   <footer>
     <div><div class="sig">BANZEIRO</div><p>O mar não para.</p><p>Previsão, ondas e condições do mar para quem vive o surf.</p></div>
     <div><b>Fontes e metodologia</b><p>Previsão de ondas, vento e temperatura da água: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt_BR" target="_blank" rel="noopener">CC BY 4.0</a>. Modelo de ondas MFWAM, da Météo-France.</p><p><a href="#sobre">Como interpretar os dados</a></p></div>
-    <div><b>Projeto</b><p>Piloto no litoral de Santa Catarina.</p><p>Contato: <a href="https://www.instagram.com/banzeirosurf/" target="_blank" rel="noopener">@banzeirosurf</a> no Instagram</p><p>A previsão é uma estimativa e pode mudar conforme as condições locais.</p></div>
+    <div><b>Projeto</b><p>Piloto no litoral de Santa Catarina.</p><p>Contato: <a href="https://www.instagram.com/banzeirosurf/" target="_blank" rel="noopener">@banzeirosurf</a> no Instagram</p><p>A previsão é uma estimativa e pode mudar conforme as condições locais.</p><p id="consentlink" hidden><button class="linkbtn" type="button" data-consent="rever">Cookies e estatísticas de visita</button></p></div>
   </footer>
 </div>
 
 <script>
+/* ---------- Estatísticas de visita (Google Analytics 4) ----------
+   Cole o ID de medição do GA4 abaixo (Admin > Fluxos de dados > Web, formato G-XXXXXXXXXX).
+   Com o ID vazio, nada é carregado. O GA4 só é carregado depois que a pessoa aceita o aviso de cookies. */
+const GA_ID = '';
+const CONSENT_KEY = 'banzeiro-consentimento-v1';
+let gaOn = false, gaOk = false;
+function consentChoice() { try { return localStorage.getItem(CONSENT_KEY); } catch (e) { return null; } }
+function loadGA() {
+  if (!GA_ID) return;
+  gaOk = true;
+  if (gaOn) { gtag('consent', 'update', { analytics_storage: 'granted' }); return; }
+  gaOn = true;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  gtag('js', new Date());
+  /* A página muda pelo # da URL, então as visualizações são enviadas à mão em track(). */
+  gtag('config', GA_ID, { send_page_view: false });
+  const sc = document.createElement('script');
+  sc.async = true; sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+  document.head.appendChild(sc);
+}
+/* Só envia com o aceite valendo: quem recusa depois de aceitar para de ser contado na hora. */
+function ev(name, params) { if (gaOn && gaOk) gtag('event', name, params || {}); }
+
 /* ---------- Praias ---------- */
 const REGIONS = [
   { id: 'litoral-norte', name: 'Litoral Norte', spots: ['barra-do-sai', 'itapema-do-norte', 'prainha-sfs', 'praia-grande-sfs', 'barra-do-itapocu', 'praia-do-sol', 'itajuba', 'gravata', 'brava'] },
@@ -704,6 +737,7 @@ function syncFavCount() {
 function toggleFav(id) {
   favs = isFav(id) ? favs.filter(x => x !== id) : favs.concat(id);
   saveFavs(); syncFavCount();
+  ev('favoritar', { praia: id, acao: isFav(id) ? 'adicionou' : 'removeu' });
   if (state.route.name === 'favoritas') { render(false); return; }
   document.querySelectorAll('[data-fav="' + id + '"]').forEach(b => { b.outerHTML = favButton(SP[id], b.classList.contains('sm')); });
 }
@@ -1136,6 +1170,11 @@ function parseRoute() {
   if (h === 'condicoes') return { name: 'home', anchor: h };
   return { name: ['regioes', 'spots', 'mapa', 'favoritas', 'sobre'].includes(h) ? h : 'home' };
 }
+/* Uma visualização por mudança de rota. render() também roda ao favoritar, trocar o dia ou carregar a previsão, por isso não serve. */
+function track() {
+  const r = parseRoute();
+  ev('page_view', { page_title: pageTitle(r), page_location: location.href, rota: r.name, praia: r.id || '' });
+}
 function render(scroll) {
   const r = state.route = parseRoute();
   const body = r.name === 'home' ? home() : r.name === 'regioes' ? regioes() : r.name === 'spots' ? spotsPage() : r.name === 'sobre' ? sobre() : r.name === 'mapa' ? mapaPage() : r.name === 'favoritas' ? favoritas() : spotPage(r.id);
@@ -1160,6 +1199,7 @@ window.addEventListener('hashchange', () => {
   state.day = 0;
   $('#top').classList.remove('open'); $('#menu').setAttribute('aria-expanded', 'false');
   render(true);
+  track();
 });
 
 /* ---------- Busca ---------- */
@@ -1175,7 +1215,8 @@ function showList(box) {
 }
 function hideLists() { document.querySelectorAll('[data-search]').forEach(b => { b.querySelector('.slist').hidden = true; b.querySelector('input').setAttribute('aria-expanded', 'false'); }); }
 function goFirst(box) {
-  const res = matches(box.querySelector('input').value);
+  const q = box.querySelector('input').value.trim(), res = matches(q);
+  if (q) ev('search', { search_term: q, resultados: res.length });
   if (res.length) { location.hash = 'spot-' + res[Math.min(+(box.dataset.idx || 0), res.length - 1)].id; box.querySelector('input').value = ''; hideLists(); }
   else showList(box);
 }
@@ -1206,15 +1247,16 @@ document.addEventListener('click', e => {
   const jmp = t.closest('a[href="#condicoes"]'); if (jmp && state.route.name === 'home' && $('#condicoes')) { e.preventDefault(); $('#condicoes').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
   const rd = t.closest('[data-radius]'); if (rd) { geo.radius = +rd.dataset.radius; paintNear(); return; }
   if (t.closest('[data-geo]')) { geo.manual = false; requestGeo(); return; }
-  if (t.closest('.slist a')) { hideLists(); const i = t.closest('[data-search]').querySelector('input'); i.value = ''; return; }
+  if (t.closest('.slist a')) { hideLists(); const i = t.closest('[data-search]').querySelector('input'); if (i.value.trim()) ev('search', { search_term: i.value.trim(), resultados: matches(i.value).length }); i.value = ''; return; }
   const pk = t.closest('[data-pick]'); if (pk) { const [d, h] = pk.dataset.pick.split(':').map(Number); state.day = d; state.hour = h; render(false); $('#hourlab').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-  const dy = t.closest('[data-day]'); if (dy) { state.day = +dy.dataset.day; state.hour = null; render(false); return; }
+  const dy = t.closest('[data-day]'); if (dy) { ev('escolher_dia', { praia: state.route.id || '', dia: +dy.dataset.day }); state.day = +dy.dataset.day; state.hour = null; render(false); return; }
   const so = t.closest('[data-sort]'); if (so) { state.sort = so.dataset.sort; render(false); return; }
   const fv = t.closest('[data-fav]'); if (fv) { toggleFav(fv.dataset.fav); const nb = document.querySelector('[data-fav="' + fv.dataset.fav + '"]'); if (nb && state.route.name !== 'favoritas') nb.focus(); return; }
   const mr = t.closest('[data-mapregion]'); if (mr) { flyRegion(mr.dataset.mapregion); return; }
   const ly = t.closest('[data-layer]'); if (ly) { setLayer(ly.dataset.layer); return; }
   if (t.closest('[data-mapretry]')) { render(false); return; }
   if (t.closest('[data-retry]')) { FEED.status = 'loading'; render(false); loadForecast(true).then(() => render(false)); return; }
+  const cs = t.closest('[data-consent]'); if (cs) { setConsent(cs.dataset.consent); return; }
   const hr = t.closest('[data-hour]'); if (hr) pickHour(hr);
 });
 document.addEventListener('change', e => {
@@ -1235,6 +1277,7 @@ function syncTheme() {
 $('#theme').addEventListener('click', () => {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+  ev('trocar_tema', { tema: dark ? 'claro' : 'escuro' });
   syncTheme(); paint();
 });
 $('#menu').addEventListener('click', () => {
@@ -1243,9 +1286,36 @@ $('#menu').addEventListener('click', () => {
 });
 
 $('#s-head').outerHTML = searchBox('s-head', false).replace('<div class="search"', '<div class="search" style="grid-area:search"');
+/* ---------- Aviso de cookies ---------- */
+function showConsent() {
+  if (document.getElementById('consent')) return;
+  const d = document.createElement('div');
+  d.className = 'consent'; d.id = 'consent'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Aviso de cookies');
+  d.innerHTML = '<p>O Banzeiro usa cookies do Google Analytics para contar visitas e saber quais praias são mais vistas. Os dados não são usados para anúncios.</p>' +
+    '<div class="acts"><button type="button" data-consent="sim">Aceitar</button><button type="button" data-consent="nao">Recusar</button></div>';
+  document.body.appendChild(d);
+}
+function setConsent(v) {
+  if (v === 'rever') { showConsent(); document.querySelector('#consent button').focus(); return; }
+  try { localStorage.setItem(CONSENT_KEY, v); } catch (e) { /* modo privado: vale só nesta visita */ }
+  const d = document.getElementById('consent'); if (d) d.remove();
+  if (v === 'sim') { const first = !gaOk; loadGA(); if (first) track(); }
+  else {
+    gaOk = false;
+    if (gaOn) gtag('consent', 'update', { analytics_storage: 'denied' });
+    document.cookie.split(';').map(c => c.split('=')[0].trim()).filter(n => n === '_ga' || n.startsWith('_ga_'))
+      .forEach(n => { document.cookie = n + '=; Max-Age=0; path=/'; document.cookie = n + '=; Max-Age=0; path=/; domain=' + location.hostname; });
+  }
+}
+if (GA_ID) {
+  $('#consentlink').hidden = false;
+  if (consentChoice() === 'sim') loadGA(); else if (!consentChoice()) showConsent();
+}
+
 syncFavCount();
 loadForecast(false).then(changed => { if (changed) render(false); });
 render(false);
+track();
 syncTheme();
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && DATA && Date.now() - DATA.fetched > FRESH) loadForecast(true).then(() => render(false));
