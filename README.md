@@ -37,18 +37,24 @@ Como funciona:
 - Eventos enviados: `favoritar` (`praia`, `acao`), `search` (`search_term`, `resultados`), `escolher_dia` (`praia`, `dia`, de 0 = hoje a 6) e `trocar_tema` (`tema`). Os cliques para Google Maps e Google Earth entram como cliques de saída da medição otimizada.
 - Para analisar os eventos crus em SQL, ligue a exportação gratuita para o BigQuery em **Admin > Links de produtos > BigQuery**.
 
-## Publicar no GitHub Pages
+## Publicar na HostGator (banzeirosurf.com)
 
-1. Settings > Pages
-2. Source: Deploy from a branch
-3. Branch: `main`, pasta `/ (root)`, Save
-4. O site fica em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
+O site é estático: só arquivos HTML e imagens, sem banco de dados.
+
+1. Monte o pacote com `sh empacotar.sh`. Ele cria `banzeiro-site.zip` só com os arquivos que vão para o servidor.
+2. No cPanel da HostGator, abra o **Gerenciador de Arquivos** e entre em `public_html`.
+3. Envie o `.zip` com **Carregar**, clique nele com o botão direito, escolha **Extrair** e apague o `.zip`. Na primeira vez, apague também a página padrão da HostGator, se houver.
+4. Em **SSL/TLS Status**, confira se o certificado gratuito (AutoSSL) está ativo para `banzeirosurf.com` e `www.banzeirosurf.com`.
+
+O `.htaccess` manda todo acesso para `https://banzeirosurf.com` (sem `www`), mostra o `404.html` nos endereços que não existem e liga compressão e cache das imagens. No Gerenciador de Arquivos, ele só aparece com **Configurações > Mostrar arquivos ocultos**.
+
+O GitHub Pages (`matheusschnaider.github.io/Banzeiro/`) pode continuar no ar: a URL canônica aponta para o domínio, então os buscadores tratam o domínio como o endereço oficial.
 
 ## SEO e arquivos do site
 
 - `index.html`: título, descrição, URL canônica, Open Graph, Twitter Cards, dados estruturados (`WebSite`) e ícones. O título da aba muda em cada página (praia, mapa, regiões, sobre).
 - `og-image.png` (1200 × 630): imagem que aparece ao compartilhar o link. `favicon.svg`, `favicon-48.png` e `apple-touch-icon.png`: ícones.
-- `404.html`: página de erro com a identidade do site. Usa caminhos absolutos (`/Banzeiro/...`) porque aparece em qualquer endereço inexistente.
+- `404.html`: página de erro com a identidade do site. Usa endereços completos (`https://banzeirosurf.com/...`) porque aparece em qualquer endereço inexistente.
 - `sitemap.xml` e `robots.txt`: o site é uma página só com rotas por `#`, que os buscadores não tratam como páginas separadas, então o sitemap lista apenas a página inicial.
-- Num site de projeto do GitHub Pages (`usuario.github.io/Banzeiro/`), os buscadores só leem o `robots.txt` na raiz do domínio, então o daqui só vale com domínio próprio. Até lá, envie o sitemap pelo Google Search Console.
-- Se o site mudar de endereço (por exemplo, um domínio próprio), atualize a URL em `index.html` (canônica, `og:url`, `og:image`, `twitter:image` e JSON-LD), em `sitemap.xml`, em `robots.txt` e os caminhos `/Banzeiro/` do `404.html`.
+- Envie o sitemap (`https://banzeirosurf.com/sitemap.xml`) pelo Google Search Console.
+- Se o site mudar de endereço (por exemplo, um domínio próprio), atualize a URL em `index.html` (canônica, `og:url`, `og:image`, `twitter:image` e JSON-LD), em `sitemap.xml`, em `robots.txt` nos endereços do `404.html` e no `.htaccess`.
