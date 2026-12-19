@@ -144,6 +144,10 @@ h3 { font-weight: 600; font-size: 19px; line-height: 1.25; }
 .state span { color: var(--muted); }
 .state.stale svg { color: var(--warn); } .state.error svg, .state.notfound svg { color: var(--error); } .state.nodata svg { color: var(--info); }
 .state .btn { margin-left: auto; }
+.offline { padding: 14px 16px; border: 1px dashed var(--edge); border-radius: 12px; color: var(--muted); font-size: 14px; }
+.hc-off { padding-bottom: 22px; }
+.hc-off .hc-val { color: var(--muted); }
+.hc-off p { margin: 0; color: var(--muted); font-size: 14px; max-width: 40ch; }
 .skel { background: linear-gradient(90deg, var(--surface), var(--line), var(--surface)); border-radius: 14px; height: 96px; }
 
 main { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; }
@@ -161,15 +165,6 @@ section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
 .hero .sbox input { font-size: 17px; }
 .hero .sbox .btn { height: 44px; padding: 0 20px; font-size: 15px; }
 @media (max-width: 520px) { .hero .sbox { padding-left: 12px; gap: 6px; } .hero .sbox input { font-size: 16px; } .hero .sbox .btn { padding: 0 14px; } }
-.quick { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (max-width: 700px) {
-  /* No celular os atalhos ficam numa linha só, que rola de lado até a borda da tela. */
-  .quick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; justify-self: stretch; margin-inline: -16px; padding: 2px 16px 4px; scroll-padding-inline: 16px; scroll-snap-type: x proximity; }
-  .quick::-webkit-scrollbar { display: none; }
-  .quick a { flex: none; white-space: nowrap; scroll-snap-align: start; }
-}
-.quick a { border: 1px solid var(--edge); border-radius: 999px; padding: 6px 14px; text-decoration: none; color: var(--fg); font: 500 14px var(--ui); }
-.quick a:hover { border-color: var(--accent); }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
 .region, .spot { display: flex; flex-direction: column; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; color: var(--fg); text-decoration: none; min-width: 0; }
@@ -225,6 +220,14 @@ section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
 .wavestrip svg:nth-child(3) { opacity: .95; animation-duration: 8s; }
 .wavestrip path { fill: var(--accent); }
 @keyframes drift { to { transform: translateX(-50%); } }
+.wavediv { position: relative; height: 72px; overflow: hidden; margin-block: -12px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.wavediv svg { position: absolute; left: 0; bottom: 0; width: 200%; height: 72px; animation: drift 14s linear infinite; }
+.wavediv svg:nth-child(2) { animation-duration: 20s; animation-direction: reverse; }
+.wavediv svg:nth-child(3) { animation-duration: 26s; }
+.wavediv path { fill: var(--bar); }
+.wavediv svg:nth-child(1) path { fill: var(--line); }
+.wavediv svg:nth-child(3) path { fill: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .wavediv svg { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .wavestrip svg { animation: none; } }
 .bgroups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
 .bgroup { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 16px 8px; min-width: 0; }
@@ -515,7 +518,6 @@ const SPOTS = [
   { id: 'rosa', name: 'Praia do Rosa', city: 'Imbituba', region: 'litoral-sul', lat: -28.1295, lon: -48.6417, face: 120, sea: [-28.208336, -48.624985] },
   { id: 'vila-imbituba', name: 'Praia da Vila', city: 'Imbituba', region: 'litoral-sul', lat: -28.2801, lon: -48.6912, face: 110, sea: [-28.291668, -48.624985] }
 ];
-const FEATURED = ['joaquina', 'mole', 'campeche', 'guarda-do-embau', 'silveira', 'rosa', 'prainha-sfs', 'brava'];
 const SP = Object.fromEntries(SPOTS.map(s => [s.id, s]));
 const RG = Object.fromEntries(REGIONS.map(r => [r.id, r]));
 /* Estado da fonte: 'loading' | 'ok' | 'stale' | 'error'. */
@@ -717,7 +719,10 @@ function stateBlock(kind) {
     (kind === 'error' ? '<button class="btn" type="button" data-retry>Tentar novamente</button>' : '') + '</div>';
 }
 const skeleton = n => '<div class="cards" aria-busy="true" aria-label="Carregando">' + Array.from({ length: n }, () => '<div class="skel"></div>').join('') + '</div>';
-const gate = f => FEED.status === 'loading' ? skeleton(3) : FEED.status === 'error' || !DATA ? stateBlock('error') : f();
+/* Quando a previsão falha, o aviso com "Tentar novamente" aparece uma vez só, no topo (#notice);
+   cada bloco da página fica neutro. */
+const offline = () => '<div class="offline" role="note">Previsão indisponível no momento.</div>';
+const gate = f => FEED.status === 'loading' ? skeleton(3) : FEED.status === 'error' || !DATA ? offline() : f();
 
 function searchBox(id, hero) {
   return '<div class="search" data-search>' +
@@ -797,7 +802,10 @@ function wavePath(a, y0) {
 function paintHero() {
   const el = $('#herocard'); if (!el) return;
   if (FEED.status === 'loading') { el.innerHTML = '<div class="skel" style="height:380px;border-radius:0"></div>'; return; }
-  if (FEED.status === 'error') { el.innerHTML = '<div class="hc-in">' + stateBlock('error') + '</div>'; return; }
+  if (FEED.status === 'error') {
+    el.innerHTML = '<div class="hc-in hc-off"><div class="label">Agora</div><div class="hc-val">–<span class="u">m</span></div>' +
+      '<p>Previsão indisponível no momento. Os dados aparecem aqui assim que a previsão voltar.</p></div>'; return;
+  }
   const s = SP[state.heroSpot], pts = hourData(s, 0), nh = nowHour(), n = pts.find(p => p.h === nh);
   const mx = pts.reduce((a, p) => p.v > a.v ? p : a), mn = pts.reduce((a, p) => p.v < a.v ? p : a);
   const W = 320, H = 120, T = 10, B = 8, ymax = Math.max(1.5, Math.ceil(mx.v * 1.15 * 2) / 2);
@@ -830,15 +838,16 @@ function home() {
   const nh = nowHour();
   return '<section class="herogrid"><div class="hero"><span class="label">Previsão de ondas · Santa Catarina</span><h1>Encontre seu próximo pico.</h1>' +
     '<p class="lead">Previsão, ondas e condições do mar para quem vive o surf.</p>' +
-    searchBox('s-hero', true) +
-    '<nav class="quick" aria-label="Atalhos para praias">' + FEATURED.map(id => '<a href="#spot-' + id + '">' + short(SP[id]) + '</a>').join('') + '<a href="#mapa">Todas as ' + SPOTS.length + ' praias</a></nav>' +
-    '<a class="btn ghost big" href="#condicoes">Ver condições agora</a></div><div class="hero-card" id="herocard"></div></section>' +
+    searchBox('s-hero', true) + '</div><div class="hero-card" id="herocard"></div></section>' +
     '<section><h2>Melhor pico perto de você</h2><p class="sub">Ondas agora nos picos num raio de 50 a 100 km de onde você está.</p><div id="near"></div></section>' +
     '<section id="condicoes"><h2>Condições gerais do mar</h2><p class="sub">Ondas agora, às ' + pad(nh) + 'h. Em cada região, as duas praias com mais onda e a faixa de altura de todas.</p>' + gate(() => '<div class="bgroups">' + barGroups() + '</div>') + '</section>' +
     (STATES.length > 1 ? '<section><h2>Explorar por estado</h2><p class="sub">O piloto começa por Santa Catarina. Outros estados entram aos poucos.</p>' +
     '<div class="cards"><a class="region" href="#regioes"><div class="nm">Santa Catarina</div><div class="rrows"><span>' + REGIONS.length + ' regiões · ' + SPOTS.length + ' praias</span></div><span class="cta">Ver regiões</span></a></div></section>' : '') +
-    homeMap();
+    WAVES + homeMap();
 }
+/* Divisória de ondas entre seções (a mesma ideia do rodapé da página 404). */
+const WAVES = '<div class="wavediv" aria-hidden="true">' + [[30, 18], [44, 14], [58, 10]].map(([y, a]) =>
+  '<svg viewBox="0 0 960 72" preserveAspectRatio="none"><path d="M0 ' + y + ' q30 -' + a + ' 60 0' + ' t60 0'.repeat(15) + ' V72 H0 Z"/></svg>').join('') + '</div>';
 
 /* ---------- Pico perto de você ---------- */
 const CITIES = [
@@ -883,7 +892,7 @@ function miniChart(s, gid) {
 function paintNear() {
   const el = $('#near'); if (!el) return;
   if (FEED.status === 'loading') { el.innerHTML = skeleton(1); return; }
-  if (FEED.status === 'error') { el.innerHTML = stateBlock('error'); return; }
+  if (FEED.status === 'error') { el.innerHTML = offline(); return; }
   const R = geo.radius;
   const chips = '<div class="sorts" role="group" aria-label="Raio de busca"><span class="label" style="align-self:center">Raio de busca</span>' +
     [50, 100].map(r => '<button class="chip" type="button" data-radius="' + r + '" aria-pressed="' + (r === R) + '">' + r + ' km</button>').join('') + '</div>';
@@ -978,7 +987,7 @@ function spotPage(id) {
   const top = '<div class="crumbs"><a href="#home">Home</a><span>/</span><a href="#regioes">Santa Catarina</a><span>/</span><span>' + reg.name + '</span></div>' +
     '<div class="head"><h1>' + s.name + '</h1><div class="ct">' + s.city + ', SC</div>' + (DATA && FEED.status !== 'loading' ? '<div class="sealrow">' + seal() + '</div>' : '') + favButton(s) + '</div>';
   if (FEED.status === 'loading') return top + skeleton(4);
-  if (FEED.status === 'error') return top + stateBlock('error');
+  if (FEED.status === 'error') return top + offline();
   const pts = hourData(s, state.day);
   const best = bestSection(s);
   const dq = i => { const b = best.days[i]; return b ? '<span class="dq' + (best.top && best.top.i === i ? ' best' : '') + '">' + (best.top && best.top.i === i ? '★ ' : '') + fmt(b.score) + '</span>' : '<span class="dq">–</span>'; };
@@ -1189,7 +1198,7 @@ function track() {
 function render(scroll) {
   const r = state.route = parseRoute();
   const body = r.name === 'home' ? home() : r.name === 'regioes' ? regioes() : r.name === 'spots' ? spotsPage() : r.name === 'sobre' ? sobre() : r.name === 'mapa' ? mapaPage() : r.name === 'favoritas' ? favoritas() : spotPage(r.id);
-  $('#notice').innerHTML = (FEED.status === 'stale' ? stateBlock('stale') : '') +
+  $('#notice').innerHTML = (FEED.status === 'stale' ? stateBlock('stale') : FEED.status === 'error' ? stateBlock('error') : '') +
     '';
   $('#app').innerHTML = body;
   document.title = pageTitle(r);
