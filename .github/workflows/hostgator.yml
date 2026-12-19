@@ -49,16 +49,32 @@ jobs:
         if: steps.cfg.outputs.ok == 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
+      - name: Diagnóstico da conexão
+        if: steps.cfg.outputs.ok == 'true'
+        # Mostra onde a conexão para: endereço, porta 21 e certificado do FTP.
+        # O GitHub esconde (***) qualquer texto igual a um segredo.
+        continue-on-error: true
+        run: |
+          echo "== Endereço"
+          getent hosts "$FTP_SERVER" || echo "Não encontrei o endereço do servidor (DNS)."
+          echo "== Porta 21"
+          timeout 15 bash -c "exec 3<>/dev/tcp/$FTP_SERVER/21 && head -c 200 <&3" || echo "A porta 21 não respondeu em 15 s."
+          echo
+          echo "== Certificado do FTP"
+          timeout 20 openssl s_client -starttls ftp -connect "$FTP_SERVER:21" -servername "$FTP_SERVER" </dev/null 2>/dev/null \
+            | openssl x509 -noout -subject -ext subjectAltName 2>/dev/null || echo "Não consegui ler o certificado."
+
       - name: Enviar por FTP
         if: steps.cfg.outputs.ok == 'true'
         # Só envia e substitui os arquivos do site. Não apaga nada no servidor
         # (cgi-bin, .well-known do certificado e outros arquivos da HostGator ficam como estão).
         run: |
-          lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "
+          # -d mostra a conversa com o servidor; o lftp esconde a senha (PASS XXXX).
+          lftp -d --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "
             set ftp:ssl-force true;
             set ftp:ssl-protect-data true;
-            set net:max-retries 3;
-            set net:timeout 30;
+            set net:max-retries 2;
+            set net:timeout 20;
             lcd $RUNNER_TEMP/site;
             mirror --reverse --verbose --no-perms . ${FTP_DIR:-.};
             bye"
