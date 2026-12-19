@@ -41,10 +41,21 @@ Como funciona:
 
 O site é estático: só arquivos HTML e imagens, sem banco de dados.
 
-1. Monte o pacote com `sh empacotar.sh`. Ele cria `banzeiro-site.zip` só com os arquivos que vão para o servidor.
+1. Monte o pacote com `sh empacotar.sh` (ou use a publicação automática, abaixo). Ele cria `banzeiro-site.zip` só com os arquivos que vão para o servidor.
 2. No cPanel da HostGator, abra o **Gerenciador de Arquivos** e entre em `public_html`.
 3. Envie o `.zip` com **Carregar**, clique nele com o botão direito, escolha **Extrair** e apague o `.zip`. Na primeira vez, apague também a página padrão da HostGator, se houver.
 4. Em **SSL/TLS Status**, confira se o certificado gratuito (AutoSSL) está ativo para `banzeirosurf.com` e `www.banzeirosurf.com`.
+
+### Publicação automática
+
+A cada mudança na `main`, o GitHub Actions (`.github/workflows/hostgator.yml`) envia os arquivos do site para a HostGator por FTP com TLS e confere se `https://banzeirosurf.com/` respondeu com a versão nova. Ele só substitui os arquivos do site: não apaga nada no servidor. Para ligar:
+
+1. No cPanel, em **Contas FTP**, crie uma conta só para o site, com o diretório `public_html` (o padrão sugerido é `public_html/nome-da-conta`; apague o final para ficar só `public_html`).
+2. Anote o nome do servidor do cPanel (na lateral, em **Informações gerais** ou **Server Information**, algo como `br123.hostgator.com.br`). Use esse nome e não `ftp.banzeirosurf.com`, porque o certificado do FTP é do servidor da HostGator.
+3. No GitHub, em **Settings > Secrets and variables > Actions > New repository secret**, crie `FTP_SERVER` (o nome do servidor), `FTP_USERNAME` (o usuário completo, como `site@banzeirosurf.com`) e `FTP_PASSWORD`.
+4. Em **Actions > Publicar na HostGator > Run workflow**, rode uma vez para testar.
+
+Sem os segredos, a publicação fica desligada e só mostra um aviso. Se usar a conta principal do cPanel em vez de uma conta só para o site, crie também o segredo `FTP_DIR` com o valor `public_html`.
 
 O `.htaccess` manda todo acesso para `https://banzeirosurf.com` (sem `www`), mostra o `404.html` nos endereços que não existem e liga compressão e cache das imagens. No Gerenciador de Arquivos, ele só aparece com **Configurações > Mostrar arquivos ocultos**.
 
