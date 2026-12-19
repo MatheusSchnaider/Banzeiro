@@ -157,8 +157,17 @@ section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
 .hero { padding-block: 12px 4px; display: grid; gap: 14px; justify-items: start; }
 .hero .lead { margin: 0; font-size: 17px; color: var(--muted); max-width: 52ch; }
 .hero .search { width: 100%; max-width: 620px; }
-.hero .sbox { height: 54px; }
+.hero .sbox { height: 60px; border-width: 2px; border-color: var(--accent); padding-left: 16px; }
+.hero .sbox input { font-size: 17px; }
+.hero .sbox .btn { height: 44px; padding: 0 20px; font-size: 15px; }
+@media (max-width: 520px) { .hero .sbox { padding-left: 12px; gap: 6px; } .hero .sbox input { font-size: 16px; } .hero .sbox .btn { padding: 0 14px; } }
 .quick { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 700px) {
+  /* No celular os atalhos ficam numa linha só, que rola de lado até a borda da tela. */
+  .quick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; justify-self: stretch; margin-inline: -16px; padding: 2px 16px 4px; scroll-padding-inline: 16px; scroll-snap-type: x proximity; }
+  .quick::-webkit-scrollbar { display: none; }
+  .quick a { flex: none; white-space: nowrap; scroll-snap-align: start; }
+}
 .quick a { border: 1px solid var(--edge); border-radius: 999px; padding: 6px 14px; text-decoration: none; color: var(--fg); font: 500 14px var(--ui); }
 .quick a:hover { border-color: var(--accent); }
 
@@ -207,7 +216,8 @@ section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
 .hc-x { position: relative; height: 16px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .hc-x span { position: absolute; transform: translateX(-50%); top: 0; }
 .hc-foot { display: flex; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); padding: 4px 20px 12px; }
-.hc-foot a { font: 600 13px var(--ui); }
+.hc-go { margin: 0 20px 16px; height: 46px; justify-content: center; gap: 8px; font-size: 15px; white-space: nowrap; border-radius: 11px; }
+.hc-go:hover { filter: brightness(1.08); }
 .wavestrip { position: relative; height: 64px; overflow: hidden; }
 .wavestrip svg { position: absolute; left: 0; bottom: 0; width: 200%; height: 64px; animation: drift 16s linear infinite; }
 .wavestrip svg:nth-child(1) { opacity: .22; }
@@ -267,10 +277,8 @@ section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
 @media (max-width: 520px) { .head { grid-template-columns: minmax(0, 1fr); } .head .favbtn { grid-column: 1; grid-row: auto; justify-self: start; } }
 .favcount { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 700 11px var(--ui); vertical-align: 1px; }
 .favcount[hidden] { display: none; }
-.ctas { display: flex; flex-wrap: wrap; gap: 10px; }
 .btn.big { height: 46px; padding: 0 20px; font-size: 15px; border-radius: 11px; }
 .btn.big:not(.ghost):hover { filter: brightness(1.08); }
-@media (max-width: 520px) { .ctas { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .ctas .btn { justify-content: center; padding: 0 10px; } .ctas .btn:first-child { grid-column: 1 / -1; } }
 .seal { display: inline-flex; align-items: center; gap: 7px; font: 500 12px/1.3 var(--ui); color: var(--muted); }
 .sdot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); flex: none; }
 .seal.stale .sdot { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent); }
@@ -714,7 +722,7 @@ const gate = f => FEED.status === 'loading' ? skeleton(3) : FEED.status === 'err
 function searchBox(id, hero) {
   return '<div class="search" data-search>' +
     '<div class="sbox">' + ICON.search +
-    '<input class="sinput" type="search" id="' + id + '" role="combobox" aria-expanded="false" aria-controls="' + id + '-list" autocomplete="off" placeholder="Busque uma praia ou cidade" aria-label="Busque uma praia ou cidade">' +
+    '<input class="sinput" type="search" id="' + id + '" role="combobox" aria-expanded="false" aria-controls="' + id + '-list" autocomplete="off" placeholder="' + (hero ? 'Praia ou cidade' : 'Busque uma praia ou cidade') + '" aria-label="Busque uma praia ou cidade">' +
     (hero ? '<button class="btn" type="button" data-sgo>Buscar</button>' : '') + '</div>' +
     '<div class="slist" id="' + id + '-list" role="listbox" hidden></div></div>';
 }
@@ -813,19 +821,22 @@ function paintHero() {
     '<div class="hc-main"><div><div class="label">Agora, ' + pad(nh) + 'h · ' + s.city + '</div><div class="hc-val">' + fmt(n.v) + '<span class="u">m</span></div></div>' +
     '<div class="hc-stats"><span>Período <b>' + n.p + ' s</b></span><span>Vento <b>' + n.k + ' km/h · ' + windInfo(s, n.wdeg).short + '</b></span><span>Ondulação <b>' + DIR_PT[n.sd] + '</b></span></div></div>' +
     '<div class="hc-chart" aria-live="polite">' + svg + '<div class="hc-x">' + xl + '</div></div></div>' +
-    '<div class="hc-foot"><span>Maior: ' + fmt(mx.v) + ' m às ' + pad(mx.h) + 'h · Menor: ' + fmt(mn.v) + ' m às ' + pad(mn.h) + 'h</span><a href="#spot-' + s.id + '">Ver previsão completa</a>' + seal() + '</div>' + waves;
+    '<div class="hc-foot"><span>Maior: ' + fmt(mx.v) + ' m às ' + pad(mx.h) + 'h · Menor: ' + fmt(mn.v) + ' m às ' + pad(mn.h) + 'h</span>' + seal() + '</div>' +
+    '<a class="btn hc-go" href="#spot-' + s.id + '">Ver previsão completa <span aria-hidden="true">→</span></a>' + waves;
 }
+/* Estados com praias no site. A seção "Explorar por estado" só aparece quando houver mais de um. */
+const STATES = ['SC'];
 function home() {
   const nh = nowHour();
   return '<section class="herogrid"><div class="hero"><span class="label">Previsão de ondas · Santa Catarina</span><h1>Encontre seu próximo pico.</h1>' +
     '<p class="lead">Previsão, ondas e condições do mar para quem vive o surf.</p>' +
-    '<div class="ctas"><a class="btn big" href="#condicoes">Ver condições agora</a><a class="btn ghost big" href="#mapa">Abrir mapa</a><a class="btn ghost big" href="#spots">Explorar picos de SC</a></div>' +
     searchBox('s-hero', true) +
-    '<div class="quick">' + FEATURED.map(id => '<a href="#spot-' + id + '">' + short(SP[id]) + '</a>').join('') + '<a href="#mapa">Todas as ' + SPOTS.length + ' praias</a></div></div><div class="hero-card" id="herocard"></div></section>' +
+    '<nav class="quick" aria-label="Atalhos para praias">' + FEATURED.map(id => '<a href="#spot-' + id + '">' + short(SP[id]) + '</a>').join('') + '<a href="#mapa">Todas as ' + SPOTS.length + ' praias</a></nav>' +
+    '<a class="btn ghost big" href="#condicoes">Ver condições agora</a></div><div class="hero-card" id="herocard"></div></section>' +
     '<section><h2>Melhor pico perto de você</h2><p class="sub">Ondas agora nos picos num raio de 50 a 100 km de onde você está.</p><div id="near"></div></section>' +
     '<section id="condicoes"><h2>Condições gerais do mar</h2><p class="sub">Ondas agora, às ' + pad(nh) + 'h. Em cada região, as duas praias com mais onda e a faixa de altura de todas.</p>' + gate(() => '<div class="bgroups">' + barGroups() + '</div>') + '</section>' +
-    '<section><h2>Explorar por estado</h2><p class="sub">O piloto começa por Santa Catarina. Outros estados entram aos poucos.</p>' +
-    '<div class="cards"><a class="region" href="#regioes"><div class="nm">Santa Catarina</div><div class="rrows"><span>' + REGIONS.length + ' regiões · ' + SPOTS.length + ' praias</span></div><span class="cta">Ver regiões</span></a></div></section>' +
+    (STATES.length > 1 ? '<section><h2>Explorar por estado</h2><p class="sub">O piloto começa por Santa Catarina. Outros estados entram aos poucos.</p>' +
+    '<div class="cards"><a class="region" href="#regioes"><div class="nm">Santa Catarina</div><div class="rrows"><span>' + REGIONS.length + ' regiões · ' + SPOTS.length + ' praias</span></div><span class="cta">Ver regiões</span></a></div></section>' : '') +
     homeMap();
 }
 
