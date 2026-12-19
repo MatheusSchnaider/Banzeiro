@@ -25,13 +25,13 @@ jobs:
     env:
       FTP_SERVER: ${{ secrets.FTP_SERVER }}
       FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-      LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
       FTP_DIR: ${{ secrets.FTP_DIR }}
     steps:
       - name: Conferir os segredos
         id: cfg
         run: |
-          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$LFTP_PASSWORD" ]; then
+          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ]; then
             echo "::warning::Publicação na HostGator desligada: faltam os segredos FTP_SERVER, FTP_USERNAME ou FTP_PASSWORD."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
@@ -44,10 +44,6 @@ jobs:
       - name: Separar os arquivos do site
         if: steps.cfg.outputs.ok == 'true'
         run: sh empacotar.sh "$RUNNER_TEMP/site"
-
-      - name: Instalar o lftp
-        if: steps.cfg.outputs.ok == 'true'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
       - name: Diagnóstico da conexão
         if: steps.cfg.outputs.ok == 'true'
@@ -66,24 +62,20 @@ jobs:
 
       - name: Enviar por FTP
         if: steps.cfg.outputs.ok == 'true'
-        # Só envia e substitui os arquivos do site. Não apaga nada no servidor
-        # (cgi-bin, .well-known do certificado e outros arquivos da HostGator ficam como estão).
-        # O Pure-FTPd da HostGator trava com os comandos opcionais (FEAT/OPTS/MLSD) e com EPSV,
-        # por isso eles ficam desligados.
+        # Envia e substitui os arquivos do site com o curl, por FTP com TLS obrigatório e certificado conferido.
+        # Não apaga nada no servidor (cgi-bin, .well-known do certificado e outros arquivos da HostGator ficam como estão).
+        # Sem -v: o modo detalhado do curl mostraria a senha.
         run: |
-          # -d mostra a conversa com o servidor; o lftp esconde a senha (PASS XXXX).
-          lftp -d --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "
-            set ftp:ssl-force true;
-            set ftp:ssl-protect-data true;
-            set ftp:use-feat no;
-            set ftp:use-mlsd no;
-            set ftp:prefer-epsv no;
-            set ftp:passive-mode true;
-            set net:max-retries 2;
-            set net:timeout 20;
-            lcd $RUNNER_TEMP/site;
-            mirror --reverse --verbose --no-perms . ${FTP_DIR:-.};
-            bye"
+          cd "$RUNNER_TEMP/site"
+          files=$(ls -A | paste -sd, -)
+          echo "Enviando: $files"
+          curl --ssl-reqd --ftp-pasv --disable-epsv --ftp-skip-pasv-ip \
+            --connect-timeout 20 --max-time 300 --retry 2 \
+            --silent --show-error --fail \
+            --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            --upload-file "{$files}" \
+            "ftp://$FTP_SERVER/${FTP_DIR:+$FTP_DIR/}"
+          echo "Arquivos enviados."
 
       - name: Conferir o site no ar
         if: steps.cfg.outputs.ok == 'true'
