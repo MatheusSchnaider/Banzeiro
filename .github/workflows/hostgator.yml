@@ -1,0 +1,72 @@
+# Publica o site na HostGator (banzeirosurf.com) por FTP com TLS a cada mudança na main.
+# Precisa de três segredos em Settings > Secrets and variables > Actions:
+#   FTP_SERVER    servidor FTP (o nome do servidor que aparece no cPanel, por exemplo br123.hostgator.com.br)
+#   FTP_USERNAME  usuário de uma conta FTP criada só para o site, com diretório public_html
+#   FTP_PASSWORD  senha dessa conta
+# Opcional: FTP_DIR, a pasta de destino dentro da conta FTP (padrão: a pasta inicial da conta).
+name: Publicar na HostGator
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hostgator
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      FTP_DIR: ${{ secrets.FTP_DIR }}
+    steps:
+      - name: Conferir os segredos
+        id: cfg
+        run: |
+          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$LFTP_PASSWORD" ]; then
+            echo "::warning::Publicação na HostGator desligada: faltam os segredos FTP_SERVER, FTP_USERNAME ou FTP_PASSWORD."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ok == 'true'
+
+      - name: Separar os arquivos do site
+        if: steps.cfg.outputs.ok == 'true'
+        run: sh empacotar.sh "$RUNNER_TEMP/site"
+
+      - name: Instalar o lftp
+        if: steps.cfg.outputs.ok == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Enviar por FTP
+        if: steps.cfg.outputs.ok == 'true'
+        # Só envia e substitui os arquivos do site. Não apaga nada no servidor
+        # (cgi-bin, .well-known do certificado e outros arquivos da HostGator ficam como estão).
+        run: |
+          lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "
+            set ftp:ssl-force true;
+            set ftp:ssl-protect-data true;
+            set net:max-retries 3;
+            set net:timeout 30;
+            lcd $RUNNER_TEMP/site;
+            mirror --reverse --verbose --no-perms . ${FTP_DIR:-.};
+            bye"
+
+      - name: Conferir o site no ar
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          sleep 5
+          curl -fsS https://banzeirosurf.com/ -o pagina.html
+          grep -q 'rel="canonical" href="https://banzeirosurf.com/"' pagina.html
+          echo "Site no ar em https://banzeirosurf.com/"
