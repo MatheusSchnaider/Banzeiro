@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://matheusschnaider.github.io/Banzeiro/sitemap.xml
+Sitemap: https://banzeirosurf.com/sitemap.xml
