@@ -68,11 +68,17 @@ jobs:
         if: steps.cfg.outputs.ok == 'true'
         # Só envia e substitui os arquivos do site. Não apaga nada no servidor
         # (cgi-bin, .well-known do certificado e outros arquivos da HostGator ficam como estão).
+        # O Pure-FTPd da HostGator trava com os comandos opcionais (FEAT/OPTS/MLSD) e com EPSV,
+        # por isso eles ficam desligados.
         run: |
           # -d mostra a conversa com o servidor; o lftp esconde a senha (PASS XXXX).
           lftp -d --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "
             set ftp:ssl-force true;
             set ftp:ssl-protect-data true;
+            set ftp:use-feat no;
+            set ftp:use-mlsd no;
+            set ftp:prefer-epsv no;
+            set ftp:passive-mode true;
             set net:max-retries 2;
             set net:timeout 20;
             lcd $RUNNER_TEMP/site;
