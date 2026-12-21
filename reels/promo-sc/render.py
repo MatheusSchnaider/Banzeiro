@@ -1,4 +1,4 @@
-"""Renderiza o Reels promocional "Banzeiro Surf em SC" (1080x1920, 30 fps, 34 s).
+"""Renderiza o Reels promocional "Banzeiro Surf em SC" (1080x1920, 30 fps, 34 s), em formato de conversa.
 
 Uso:
     python3 render.py                 # gancho principal (A, dor de perder viagem)
@@ -12,8 +12,8 @@ Mídia (placeholders), lida de midia/:
     midia/tela.mp4             gravação de tela do site no celular (vertical). Os trechos
                                usados estão em timeline.TRECHOS. Sem ela, o celular mostra
                                um aviso no lugar da tela.
-    midia/locucao/<cena>.wav   locução por cena (gancho, dor, mapa, melhor_pico, sete_dias,
-                               satelite, interacao, cta; gancho_B.wav / gancho_C.wav).
+    midia/locucao/<cena>.wav   locução por cena (gancho, resposta, melhor_pico, sete_dias,
+                               satelite, mapa, interacao, cta; gancho_B.wav / gancho_C.wav).
     midia/cenas/<cena>.mp4     vídeo de fundo opcional de uma cena.
 
 As 22 praias do mapa são lidas do próprio site (../../index.html), com as coordenadas reais.
@@ -113,10 +113,10 @@ def mapa(t_local, acende=1.0, rotulos=1.0, destaque=None):
 # ---------------------------------------------------------------------------
 # celular com a gravação de tela
 # ---------------------------------------------------------------------------
-SW_, SH_ = 560, 1212
+SW_, SH_ = 616, 1333
 BZ, RAD = 12, 56
 PX = (W - (SW_ + 2 * BZ)) // 2
-PY = 560
+PY = 300
 _masc = Image.new("L", (SW_, SH_), 0)
 ImageDraw.Draw(_masc).rounded_rectangle([0, 0, SW_ - 1, SH_ - 1], radius=RAD - BZ, fill=255)
 _moldura = Image.new("RGBA", (SW_ + 2 * BZ, SH_ + 2 * BZ), (0, 0, 0, 0))
@@ -131,7 +131,7 @@ CACHE = os.path.join(PASTA, "out", "_cache")
 def prepara_trechos():
     if not os.path.exists(TELA): return
     for nome, (a, b, vel) in TL.TRECHOS.items():
-        pasta = os.path.join(CACHE, f"{nome}_{a}_{b}_{vel}")
+        pasta = os.path.join(CACHE, f"{nome}_{a}_{b}_{vel}_{SW_}")
         if os.path.isdir(pasta) and os.listdir(pasta): continue
         os.makedirs(pasta, exist_ok=True)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(a), "-to", str(b), "-i", TELA, "-vf",
@@ -141,7 +141,7 @@ def prepara_trechos():
 @lru_cache(maxsize=64)
 def _quadro_trecho(nome, k):
     a, b, vel = TL.TRECHOS[nome]
-    pasta = os.path.join(CACHE, f"{nome}_{a}_{b}_{vel}")
+    pasta = os.path.join(CACHE, f"{nome}_{a}_{b}_{vel}_{SW_}")
     arqs = sorted(os.listdir(pasta))
     return Image.open(os.path.join(pasta, arqs[min(k, len(arqs) - 1)])).convert("RGBA")
 
@@ -155,198 +155,406 @@ def celular(nome, lt):
     if os.path.exists(TELA):
         sc = _quadro_trecho(nome, int(lt * FPS)).copy()
         d = ImageDraw.Draw(sc)  # esconde a barra de status (indicador de gravação)
-        d.rectangle([0, 0, SW_, 54], fill=CREAM + (255,))
-        d.rounded_rectangle([SW_ / 2 - 80, 12, SW_ / 2 + 80, 44], radius=16, fill=(6, 18, 25, 255))
+        d.rectangle([0, 0, SW_, 60], fill=CREAM + (255,))
+        d.rounded_rectangle([SW_ / 2 - 88, 13, SW_ / 2 + 88, 48], radius=16, fill=(6, 18, 25, 255))
     else:
         sc = _tela_vazia()
     sc.putalpha(_masc)
     img = _moldura.copy(); img.alpha_composite(sc, (BZ, BZ))
     return img
 
-def cola_celular(base, nome, lt, entra=False):
-    img = celular(nome, lt)
-    pop = 0.975 + 0.025 * eo(lt / 0.25)
-    dy = 900 * (1 - eo(lt / 0.45)) if entra else 0
-    cola(base, _sombra, PX - 100, PY - 100 + dy, 0.9, pop)
-    cola(base, img, PX, PY + dy, 1.0, pop)
+# ---------------------------------------------------------------------------
+# conversa (formato desta versão)
+# ---------------------------------------------------------------------------
+from PIL import ImageChops  # noqa: E402
 
-def selo_demo(base, y=PY + SH_ - 30):
-    p = pilula("DEMONSTRAÇÃO DA INTERFACE", 20, BG + (225,), MUTED, padx=18, pady=8, track=0.1)
-    centro(base, p, y)
+HEADER_Y = (110, 250)
+INPUT_Y = (1400, 1508)
+Y_BASE = 1370          # a mensagem mais nova encosta aqui
+GAP = 22
+MARGEM = 64
+CLIP_TOPO = 262
+
+_mask = Image.new("L", (W, H), 0)
+_dm = ImageDraw.Draw(_mask)
+for y in range(CLIP_TOPO, INPUT_Y[0] - 8):
+    _dm.line([(0, y), (W, y)], fill=int(255 * clamp((y - CLIP_TOPO) / 70)))
+MASCARA_CHAT = _mask
+
+def cor_destaque(hook):
+    return (ERRO, ON_ACCENT) if hook in ("A", "B") else (FG, ON_ACCENT)
+
+_B = {}
+def _caixa_bolha(w, h, lado, cor):
+    """balão com rabinho embaixo, do lado de quem manda."""
+    def des(d, ss, _):
+        d.rounded_rectangle([0, 0, (w - 1) * ss, (h - 1) * ss], radius=40 * ss, fill=cor + (255,))
+        if lado == "in":
+            d.polygon([(0, (h - 46) * ss), (34 * ss, (h - 1) * ss), (0, (h + 16) * ss)], fill=cor + (255,))
+        else:
+            d.polygon([(w * ss, (h - 46) * ss), ((w - 34) * ss, (h - 1) * ss), (w * ss, (h + 16) * ss)], fill=cor + (255,))
+    return suave(des, w, h + 18, 2)
+
+def bolha_texto(txt, lado, grande=False, cores=None, tam=None):
+    key = ("t", txt, lado, grande, cores, tam)
+    if key in _B: return _B[key]
+    fundo, cor_txt = cores or ((SURFACE, FG) if lado == "in" else (ACCENT, ON_ACCENT))
+    tam, peso = (128, "ExtraBold") if grande else (tam or 50, "Bold")
+    linhas = quebra(txt, tam, peso, 760)
+    imgs = [texto([(ln, cor_txt)], tam, peso, -0.02 if grande else 0) for ln in linhas]
+    lh = int(tam * (1.08 if grande else 1.25))
+    w = max(i.width for i in imgs) + 72
+    h = lh * len(imgs) + (36 if grande else 40)
+    img = _caixa_bolha(w, h, lado, fundo)
+    for k, ti in enumerate(imgs):
+        img.alpha_composite(ti, (36, (8 if grande else 14) + k * lh))
+    _B[key] = img
+    return img
+
+def bolha_digitando(t):
+    img = _caixa_bolha(150, 88, "in", SURFACE)
+    d = ImageDraw.Draw(img)
+    for k in range(3):
+        u = 0.5 + 0.5 * math.sin(t * 12 - k * 0.9)
+        cx, cy = 42 + k * 33, 44 - 7 * u
+        d.ellipse([cx - 9, cy - 9, cx + 9, cy + 9], fill=MUTED + (int(120 + 135 * u),))
+    return img
+
+def chip_data():
+    return pilula("SÁBADO · 5:42", 26, SURFACE + (255,), MUTED, padx=22, pady=9, track=0.1)
+
+LINK_W, LINK_H = 700, 420
+def bolha_link(apertado=0.0):
+    key = ("link", round(apertado, 2))
+    if key in _B: return _B[key]
+    img = _caixa_bolha(LINK_W, LINK_H, "out", ACCENT)
+    inner = Image.new("RGBA", (LINK_W - 28, 230), (0, 0, 0, 0))
+    ImageDraw.Draw(inner).rounded_rectangle([0, 0, inner.width - 1, inner.height - 1], radius=28, fill=BG + (255,))
+    a = assinatura(62)
+    inner.alpha_composite(a, ((inner.width - a.width) // 2, (inner.height - a.height) // 2))
+    img.alpha_composite(inner, (14, 14))
+    img.alpha_composite(texto([("Boletim de ondas de SC", ON_ACCENT)], 44, "ExtraBold", -0.01), (34, 262))
+    img.alpha_composite(texto([("banzeirosurf.com.br", ON_ACCENT)], 34, "SemiBold"), (34, 330))
+    if apertado > 0:
+        sombra = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        ImageDraw.Draw(sombra).rounded_rectangle([0, 0, LINK_W - 1, LINK_H - 1], radius=40, fill=BG2 + (int(70 * apertado),))
+        img.alpha_composite(sombra)
+    _B[key] = img
+    return img
+
+MAPA_ESC = 0.48
+MAPA_W, MAPA_H = int(MW * MAPA_ESC), int(MH * MAPA_ESC)
+def bolha_mapa(t, lt, destaque=None):
+    """lt: segundos desde que a bolha chegou (conta as praias acendendo)."""
+    w, h = MAPA_W + 200, MAPA_H + 150
+    img = _caixa_bolha(w, h, "out", ACCENT)
+    inner = Image.new("RGBA", (w - 28, h - 28), (0, 0, 0, 0))
+    ImageDraw.Draw(inner).rounded_rectangle([0, 0, inner.width - 1, inner.height - 1], radius=28, fill=BG + (255,))
+    acende = clamp((lt - 0.15) / 1.6)
+    n = int(round(22 * eo(acende)))
+    inner.alpha_composite(texto([(f"{n} ", ACCENT), ("praias de SC", FG)], 50, "ExtraBold", -0.02), (28, 16))
+    inner.alpha_composite(texto([("do Litoral Norte ao Sul", MUTED)], 30, "SemiBold"), (30, 80))
+    m = mapa(t, acende=acende, rotulos=0, destaque=destaque).resize((MAPA_W, MAPA_H), Image.LANCZOS)
+    inner.alpha_composite(m, (inner.width - MAPA_W - 10, 120))
+    img.alpha_composite(inner, (14, 14))
+    return img
+
+OPCOES = [("LITORAL NORTE", ("litoral-norte", "costa-esmeralda")), ("GRANDE FLORIPA", ("grande-florianopolis",)),
+          ("LITORAL SUL", ("litoral-sul",))]
+OPCAO_T = (0.7, 1.3, 1.9)   # segundos (desde a bolha) em que cada opção é marcada
+def opcao_ativa(lt):
+    if lt < OPCAO_T[0] or lt >= OPCAO_T[-1] + 0.6: return None
+    return max(i for i, s in enumerate(OPCAO_T) if lt >= s)
+
+def bolha_opcoes(lt):
+    w, h = 720, 430
+    img = _caixa_bolha(w, h, "in", SURFACE)
+    img.alpha_composite(texto([("Onde você mais cai em ", FG), ("SC", ACCENT), ("?", FG)], 46, "ExtraBold", -0.01), (34, 22))
+    d = ImageDraw.Draw(img)
+    vez = opcao_ativa(lt)
+    todas = lt >= OPCAO_T[-1] + 0.6
+    for i, (txt, _) in enumerate(OPCOES):
+        y = 112 + i * 102
+        on = vez == i
+        marcada = todas or (vez is not None and i <= vez)
+        d.rounded_rectangle([28, y, w - 28, y + 86], radius=43, fill=(ACCENT if on else BG) + (255,),
+                            outline=(ACCENT if marcada else EDGE) + (255,), width=3)
+        img.alpha_composite(texto([(txt, ON_ACCENT if on else FG)], 36, "ExtraBold", 0.06), (64, y + 18))
+        cx, cy = w - 80, y + 43
+        d.ellipse([cx - 18, cy - 18, cx + 18, cy + 18], outline=(ON_ACCENT if on else EDGE) + (255,), width=4)
+        if marcada:
+            d.ellipse([cx - 9, cy - 9, cx + 9, cy + 9], fill=(ON_ACCENT if on else ACCENT) + (255,))
+    return img
+
+def itens_conversa(hook):
+    cs = {c["id"]: c for c in TL.cenas(hook)}
+    out = [dict(t=0.0, lado="meio", tipo="data")]
+    for s, txt, dest in TL.HOOKS[hook]["mensagens"]:
+        out.append(dict(t=s, lado="in", tipo="texto", txt=txt, dest=dest, tam=60))
+    for cena, s, lado, tipo, txt in TL.CONVERSA:
+        out.append(dict(t=cs[cena]["inicio"] + s, lado=lado, tipo=tipo, txt=txt, dest=False))
+    out.append(dict(t=cs["cta"]["inicio"] + TL.ENVIA + 0.12, lado="out", tipo="texto", txt="banzeirosurf.com.br", dest=False))
+    out.sort(key=lambda x: x["t"])
+    return out
+
+def digitando(itens, t):
+    """o parceiro aparece digitando até 0,45 s antes de cada mensagem dele."""
+    ant = 0.0
+    for it in itens:
+        if it["t"] > t:
+            return it["lado"] == "in" and t >= max(ant + 0.05, it["t"] - 0.45)
+        ant = it["t"]
+    return False
+
+def imagem_item(it, t, hook, local=None):
+    lt = t - it["t"]
+    if it["tipo"] == "data": return chip_data()
+    if it["tipo"] == "texto":
+        return bolha_texto(it["txt"], it["lado"], it["dest"], cor_destaque(hook) if it["dest"] else None, it.get("tam"))
+    if it["tipo"] == "link":
+        toque = local is not None and local[0] == "resposta" and local[1] >= TL.TOQUE_LINK
+        return bolha_link(clamp(1 - abs(local[1] - TL.TOQUE_LINK - 0.12) / 0.15) if toque else 0.0)
+    if it["tipo"] == "mapa":
+        dest = None
+        if local is not None and local[0] == "interacao":
+            op = next(x for x in itens_conversa(hook) if x["tipo"] == "opcoes")
+            v = opcao_ativa(t - op["t"])
+            dest = OPCOES[v][1] if v is not None else None
+        return bolha_mapa(t, lt, dest)
+    if it["tipo"] == "opcoes": return bolha_opcoes(lt)
+
+def layout_conversa(hook, t, local):
+    """[(item, img, x, y, entrada)] da mais nova para a mais antiga."""
+    itens = itens_conversa(hook)
+    vis = [it for it in itens if it["t"] <= t]
+    pilha = []
+    if digitando(itens, t):
+        pilha.append((dict(tipo="dig", lado="in"), bolha_digitando(t), 1.0))
+    for it in reversed(vis):
+        pilha.append((it, imagem_item(it, t, hook, local), eo((t - it["t"]) / 0.22)))
+    out = []; yb = Y_BASE
+    for it, img, g in pilha:
+        h = img.height * g
+        y = yb - h
+        x = MARGEM if it["lado"] == "in" else (W - MARGEM - img.width if it["lado"] == "out" else (W - img.width) / 2)
+        out.append((it, img, x, y - (img.height - h), g))
+        yb = y - GAP * g
+        if yb < CLIP_TOPO - 200: break
+    return out
+
+def cabecalho(base, t, itens, alpha=1.0, dy=0.0):
+    w0, w1 = 40, W - 40
+    y0, y1 = HEADER_Y[0] + dy, HEADER_Y[1] + dy
+    cam = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(cam)
+    d.rounded_rectangle([w0, y0, w1, y1], radius=36, fill=SURFACE + (255,), outline=LINE + (255,), width=2)
+    cx, cy = w0 + 90, (y0 + y1) / 2
+    d.ellipse([cx - 46, cy - 46, cx + 46, cy + 46], fill=TEAL + (255,))
+    ini = texto([("P", FG)], 50, "ExtraBold")
+    cam.alpha_composite(ini, (int(cx - ini.width / 2), int(cy - ini.height / 2) - 2))
+    cam.alpha_composite(texto([("Parceiro do surf", FG)], 42, "ExtraBold", -0.01), (int(cx + 70), int(cy - 50)))
+    dig = digitando(itens, t)
+    st = texto([("digitando...", ACCENT)] if dig else [("online", MUTED)], 30, "SemiBold")
+    cam.alpha_composite(st, (int(cx + 72), int(cy + 6)))
+    cola(base, cam, 0, 0, alpha)
+
+def barra_mensagem(base, digitado="", cursor=False, toque=None, alpha=1.0):
+    y0, y1 = INPUT_Y
+    cam = Image.new("RGBA", (W, 140), (0, 0, 0, 0)); d = ImageDraw.Draw(cam)
+    d.rounded_rectangle([40, 0, 880, y1 - y0], radius=(y1 - y0) // 2, fill=SURFACE + (255,), outline=LINE + (255,), width=2)
+    if digitado:
+        ti = texto([(digitado, FG)], 44, "Bold")
+        cam.alpha_composite(ti, (82, (y1 - y0 - ti.height) // 2))
+        if cursor: d.rectangle([82 + ti.width - 2, 30, 86 + ti.width, y1 - y0 - 30], fill=ACCENT + (255,))
+    else:
+        ti = texto([("Mensagem", MUTED)], 40, "SemiBold")
+        cam.alpha_composite(ti, (82, (y1 - y0 - ti.height) // 2))
+    cx, cy, r = 970, (y1 - y0) / 2, 54
+    esc_b = 1.0 if toque is None else 1 - 0.12 * clamp(1 - abs(toque) / 0.12)
+    rr = r * esc_b
+    d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=(ACCENT if digitado else EDGE) + (255,))
+    # seta de enviar
+    d.polygon([(cx - 20 * esc_b, cy - 22 * esc_b), (cx + 26 * esc_b, cy), (cx - 20 * esc_b, cy + 22 * esc_b),
+               (cx - 10 * esc_b, cy)], fill=ON_ACCENT + (255,))
+    cola(base, cam, 0, y0, alpha)
+
+def desenha_conversa(base, hook, t, local, alpha=1.0, digitado="", cursor=False, toque=None, pular=None):
+    itens = itens_conversa(hook)
+    cam = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    lay = layout_conversa(hook, t, local)
+    for it, img, x, y, g in lay:
+        if it is pular: continue
+        esc = 0.86 + 0.14 * eback(g) if g < 1 else 1.0
+        cola(cam, img, x, y, clamp(g * 1.6), esc)
+    cam.putalpha(ImageChops.multiply(cam.getchannel("A"), MASCARA_CHAT))
+    cola(base, cam, 0, 0, alpha)
+    cabecalho(base, t, itens, alpha)
+    barra_mensagem(base, digitado, cursor, toque, alpha)
+    return lay
 
 # ---------------------------------------------------------------------------
 # cenas
 # ---------------------------------------------------------------------------
-def mar_mexido(base, t, forca=1.0):
-    cam = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(cam)
-    import random
-    for k in range(70):
-        rnd = random.Random(k * 7 + int(t * 12))
-        x = rnd.uniform(-60, W); y = 980 + k * 13 + rnd.uniform(-10, 10)
-        comp = rnd.uniform(60, 180); amp = rnd.uniform(6, 22)
-        pts = [(x + comp * j / 12, y + amp * math.sin(j / 12 * math.pi * 2 + rnd.uniform(0, 6))) for j in range(13)]
-        cor = [TEAL, BAR, EDGE, ERRO][k % 4]
-        d.line(pts, fill=cor + (int((90 if cor != ERRO else 120) * forca),), width=5)
-    base.alpha_composite(cam)
-
 def cena_gancho(base, lt, t, hook):
-    imp = TL.IMPACTO_GANCHO
-    mar_mexido(base, t, 0.4 + 0.6 * clamp((lt - imp) / 0.2))
-    h = TL.HOOKS[hook]
-    centro(base, pilula("SURF EM SANTA CATARINA", 28, BG + (230,), ACCENT, borda=ACCENT + (160,)), 330, alpha=clamp(lt / 0.25))
-    for i, ((txt, dest), y) in enumerate(zip(h["linhas"], [500, 640, 820])):
-        st = imp + 0.08 + i * 0.3
-        u = (lt - st) / 0.28
-        if u <= 0: continue
-        cor = ERRO if dest and hook == "A" else (ACCENT if dest else FG)
-        tam = 150 if dest else 96
-        img = texto([(txt, cor)], tam, "ExtraBold", -0.02)
-        if img.width > 1000: img = texto([(txt, cor)], int(tam * 1000 / img.width), "ExtraBold", -0.02)
-        tre = (8 * math.sin(lt * 40) * (1 - clamp((lt - st) / 0.5))) if dest else 0
-        centro(base, img, y, alpha=clamp(u * 2), esc=(1.35 - 0.35 * eback(u)) if dest else (0.9 + 0.1 * eback(u)), dx=tre)
+    desenha_conversa(base, hook, t, ("gancho", lt))
 
-def cartao_comp(rotulo, cor, linhas, marca_ok, u):
-    w, h = 900, 300
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
-    d.rounded_rectangle([0, 0, w - 1, h - 1], radius=30, fill=SURFACE + (255,), outline=cor + (255,), width=4)
-    p = pilula(rotulo, 30, cor + (255,), ON_ACCENT, padx=24, pady=12)
-    img.alpha_composite(p, (36, 34))
-    for i, ln in enumerate(linhas):
-        img.alpha_composite(texto([(ln, FG if i == 0 else MUTED)], 46 if i == 0 else 36, "ExtraBold" if i == 0 else "SemiBold"), (36, 120 + i * 70))
-    # ícone: X para o chute, ✓ para os dados (desenhado, sem emoji)
-    k = eback(u)
-    if k > 0:
-        cx, cy, r = w - 110, h / 2, 62 * k
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=cor + (255,))
-        if marca_ok:
-            d.line([(cx - r * 0.45, cy), (cx - r * 0.1, cy + r * 0.35), (cx + r * 0.5, cy - r * 0.35)], fill=ON_ACCENT + (255,), width=int(12 * k), joint="curve")
-        else:
-            for s in (1, -1):
-                d.line([(cx - r * 0.38, cy - s * r * 0.38), (cx + r * 0.38, cy + s * r * 0.38)], fill=ON_ACCENT + (255,), width=int(12 * k))
-    return img
+def tela_inicial():
+    return celular(TL.TELA_SITE[0], 0)
 
-def cena_dor(base, lt, t):
-    ondas_rodape(base, t, 0.6, 1700)
-    centro(base, texto([("Em SC o mar ", FG), ("muda rápido", ACCENT)], 84, "ExtraBold", -0.02), 300,
-           alpha=clamp(lt / 0.25), esc=0.9 + 0.1 * eback(lt / 0.3))
-    centro(base, texto([("Cada praia é voltada pra um lado,", MUTED)], 38, "SemiBold"), 395, alpha=clamp((lt - 0.25) / 0.3))
-    centro(base, texto([("e vento e swell viram o mar em poucas horas.", MUTED)], 38, "SemiBold"), 443, alpha=clamp((lt - 0.35) / 0.3))
-    u1 = (lt - 0.9) / 0.35
-    if u1 > 0:
-        c = cartao_comp("NO CHUTE", ERRO, ["Estrada, gasolina e tempo", "pra chegar e o mar tá ruim"], False, (lt - 1.3) / 0.35)
-        tre = 10 * math.sin(lt * 45) * clamp(1 - (lt - 1.3) / 0.4) if lt > 1.3 else 0
-        centro(base, c, 720, alpha=clamp(u1 * 2), dx=-500 * (1 - eo(u1)) + tre)
-    u2 = (lt - 1.9) / 0.35
-    if u2 > 0:
-        c = cartao_comp("COM DADOS", ACCENT, ["Confere antes de sair", "e escolhe o pico em segundos"], True, (lt - 2.3) / 0.35)
-        centro(base, c, 1060, alpha=clamp(u2 * 2), dx=500 * (1 - eo(u2)))
+def cena_resposta(base, lt, t, hook):
+    if lt < TL.ABRE_LINK:
+        lay = desenha_conversa(base, hook, t, ("resposta", lt))
+        if lt >= TL.TOQUE_LINK:
+            it = next((x for x in lay if x[0].get("tipo") == "link"), None)
+            if it: anel_toque(base, it[2] + LINK_W - 150, it[3] + 300, lt - TL.TOQUE_LINK)
+        return
+    # o card do link cresce e vira a tela do site
+    u = eo((lt - TL.ABRE_LINK) / (4.0 - TL.ABRE_LINK - 0.05))
+    lay = layout_conversa(hook, TL.cenas(hook)[1]["inicio"] + TL.ABRE_LINK, ("resposta", TL.ABRE_LINK))
+    it = next(x for x in lay if x[0].get("tipo") == "link")
+    desenha_conversa(base, hook, t, ("resposta", lt), alpha=1 - u, pular=it[0])
+    x0, y0, w0 = it[2], it[3], LINK_W
+    x1, y1, w1 = PX, PY, SW_ + 2 * BZ
+    esc = (w0 + (w1 - w0) * u) / w1
+    x = x0 + (x1 - x0) * u; y = y0 + (y1 - y0) * u
+    tel = tela_inicial()
+    cola(base, _sombra, x - 100 * esc, y - 100 * esc, u * 0.9, 1.0)
+    img = tel.resize((max(1, int(tel.width * esc)), max(1, int(tel.height * esc))), Image.BICUBIC)
+    cola(base, img, x, y, clamp(u * 3))
+    if u < 0.5:
+        lk = bolha_link(0)
+        lk = lk.resize((max(1, int(lk.width * esc * w1 / w0)), max(1, int(lk.height * esc * w1 / w0))), Image.BICUBIC)
+        cola(base, lk, x, y, 1 - u * 2)
 
-def legenda_card(base, lt, titulo, sub, cor=ACCENT, y=300):
-    centro(base, texto([(titulo, FG)], 76, "ExtraBold", -0.02), y, alpha=clamp(lt / 0.2), dx=-80 * (1 - eo(lt / 0.3)))
-    if sub:
-        centro(base, texto([(sub, cor)], 40, "Bold"), y + 88, alpha=clamp((lt - 0.15) / 0.25))
-
-def cena_mapa(base, lt, t):
-    ondas_rodape(base, t, 0.5, 1720)
-    n = int(round(22 * eo(clamp((lt - 0.2) / 1.9))))
-    centro(base, texto([(f"{n} ", ACCENT), ("praias de SC", FG)], 92, "ExtraBold", -0.02), 290, alpha=clamp(lt / 0.2))
-    centro(base, texto([("do Litoral Norte ao Sul, num lugar só", MUTED)], 40, "SemiBold"), 385, alpha=clamp((lt - 0.2) / 0.3))
-    m = mapa(t, acende=clamp((lt - 0.2) / 1.9), rotulos=clamp((lt - 0.6) / 0.4))
-    cola(base, m, (W - MW) / 2 + 20, 460, clamp(lt / 0.3))
-
-RECURSOS = {
-    "melhor_pico": ("Melhor pico perto de você", "bate o olho e vê onde encaixa", None),
-    "sete_dias": ("7 dias e o melhor dia", "nota de 0 a 10 pra planejar a queda", "MELHOR DIA"),
-    "hora_a_hora": ("Hora a hora", "atualizado a cada hora", "ATUALIZADO A CADA HORA"),
-    "satelite": ("O pico no satélite", "entende a praia antes de sair de casa", None),
+ETIQUETAS = {
+    "melhor_pico": ("MELHOR PICO", "perto de você", "esq", 380, -4),
+    "sete_dias": ("7 DIAS", "e o melhor dia", "dir", 560, 3),
+    "hora_a_hora": ("HORA A HORA", "atualizado a cada hora", "esq", 930, -3),
+    "satelite": ("SATÉLITE", "veja o pico antes de sair", "dir", 1130, 4),
 }
 
-def cena_recurso(base, lt, t, nome, primeira):
-    ondas_rodape(base, t, 0.4, 1720)
-    tit, sub, chip = RECURSOS[nome]
-    legenda_card(base, lt, tit, sub, y=310)
-    cola_celular(base, nome, lt, entra=primeira)
-    selo_demo(base)
-    if chip:
-        k = (lt - 0.25) / 0.3
-        if k > 0:
-            p = pilula(chip, 26, ACCENT + (255,), ON_ACCENT, padx=22, pady=11)
-            cola(base, p, PX + SW_ + 2 * BZ - p.width + 40, PY + 140, clamp(k * 2), 0.7 + 0.3 * eback(k))
-            if nome == "hora_a_hora":
-                pulso = 0.5 + 0.5 * math.sin(t * 7)
-                cam = Image.new("RGBA", (60, 60), (0, 0, 0, 0)); d = ImageDraw.Draw(cam); r = 9 + 5 * pulso
-                d.ellipse([30 - r, 30 - r, 30 + r, 30 + r], fill=OK + (90,)); d.ellipse([22, 22, 38, 38], fill=OK + (255,))
-                cola(base, cam, PX + SW_ + 2 * BZ - p.width + 40 - 52, PY + 140 + p.height / 2 - 30, clamp(k * 2))
-
-OPCOES = [("LITORAL NORTE", ("litoral-norte", "costa-esmeralda")), ("GRANDE FLORIPA", ("grande-florianopolis",)),
-          ("LITORAL SUL", ("litoral-sul",))]
-
-def cena_interacao(base, lt, t):
-    ondas_rodape(base, t, 0.5, 1720)
-    centro(base, texto([("Onde você mais", FG)], 92, "ExtraBold", -0.02), 300, alpha=clamp(lt / 0.2), esc=0.9 + 0.1 * eback(lt / 0.3))
-    centro(base, texto([("cai em ", FG), ("SC", ACCENT), ("?", FG)], 92, "ExtraBold", -0.02), 405, alpha=clamp((lt - 0.1) / 0.2),
-           esc=0.9 + 0.1 * eback((lt - 0.1) / 0.3))
-    # mapa pequeno à esquerda acendendo a região da vez
-    vez = min(2, int(max(0, lt - 0.6) / 0.6)) if lt < 2.4 else None
-    dest = OPCOES[vez][1] if vez is not None else None
-    m = mapa(t, acende=1.0, rotulos=0, destaque=dest).resize((int(MW * 0.62), int(MH * 0.62)), Image.LANCZOS)
-    cola(base, m, -40, 520, clamp((lt - 0.2) / 0.3))
-    for i, (txt, _) in enumerate(OPCOES):
-        st = 0.6 + 0.6 * i
-        k = (lt - st) / 0.3
-        if k <= 0: continue
-        ativo = (vez == i) or lt >= 2.4
-        p = pilula(txt, 38, (ACCENT if ativo else SURFACE) + (255,), ON_ACCENT if ativo else FG, padx=34, pady=22,
-                   borda=None if ativo else EDGE + (255,))
-        cola(base, p, 470, 640 + i * 150, clamp(k * 2), (0.7 + 0.3 * eback(k)) * (1.06 if vez == i else 1.0))
-    if lt >= 2.8:
-        k = (lt - 2.8) / 0.35
-        pul = 1 + 0.04 * math.sin((lt - 2.8) * 6)
-        centro(base, texto([("Comenta seu pico!", ACCENT)], 72, "ExtraBold", -0.02), 1240, alpha=clamp(k * 2),
-               esc=(0.8 + 0.2 * eback(k)) * pul)
-        a = clamp((lt - 3.3) / 0.3)
-        centro(base, texto([("Manda aí", MUTED)], 44, "Bold"), 1340, alpha=a)
-        cam = Image.new("RGBA", (60, 80), (0, 0, 0, 0)); d = ImageDraw.Draw(cam)
-        yy = 8 + 10 * (0.5 + 0.5 * math.sin(lt * 6))
-        d.line([(30, yy), (30, yy + 40)], fill=MUTED + (255,), width=6)
-        d.polygon([(14, yy + 34), (46, yy + 34), (30, yy + 58)], fill=MUTED + (255,))
-        centro(base, cam, 1420, alpha=a)
-
-def balao(txt):
-    t = texto([(txt, ON_ACCENT)], 44, "ExtraBold", -0.01)
-    w, h = t.width + 70, t.height + 44
-    img = Image.new("RGBA", (w, h + 30), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
-    d.rounded_rectangle([0, 0, w - 1, h - 1], radius=36, fill=FG + (255,))
-    d.polygon([(60, h - 4), (110, h - 4), (56, h + 28)], fill=FG + (255,))
-    img.alpha_composite(t, (35, 18))
+_ETQ = {}
+def etiqueta(nome):
+    if nome in _ETQ: return _ETQ[nome]
+    tit, sub, _, _, ang = ETIQUETAS[nome]
+    a = texto([(tit, ON_ACCENT)], 78, "ExtraBold", -0.01)
+    b = texto([(sub, FG)], 36, "Bold")
+    vivo = nome == "hora_a_hora"
+    wa, wb = a.width + 56, b.width + 48 + (40 if vivo else 0)
+    img = Image.new("RGBA", (max(wa, wb) + 20, a.height + b.height + 48), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, wa, a.height + 18], radius=18, fill=ACCENT + (255,))
+    img.alpha_composite(a, (28, 6))
+    yb = a.height + 10
+    d.rounded_rectangle([12, yb, 12 + wb, yb + b.height + 22], radius=16, fill=BG2 + (240,))
+    if vivo:
+        d.ellipse([36, yb + b.height / 2 + 2, 56, yb + b.height / 2 + 22], fill=OK + (255,))
+    img.alpha_composite(b, (36 + (40 if vivo else 0), yb + 8))
+    img = img.rotate(ang, resample=Image.BICUBIC, expand=True)
+    _ETQ[nome] = img
     return img
 
-def cena_cta(base, lt, t):
-    ondas_rodape(base, t, 1.0, 1660)
-    ap = lambda st, d=0.3: (lt - st) / d
-    a = ap(0.05)
-    centro(base, assinatura(70), 290, alpha=clamp(a * 2), esc=0.85 + 0.15 * eback(a))
-    centro(base, texto([("Confere o mar", FG)], 90, "ExtraBold", -0.02), 480, alpha=clamp(ap(0.3) * 2))
-    centro(base, texto([("antes de sair.", ACCENT)], 90, "ExtraBold", -0.02), 580, alpha=clamp(ap(0.45) * 2), esc=0.88 + 0.12 * eback(ap(0.45)))
-    b = ap(0.8)
-    bt = texto([("banzeirosurf.com.br", ON_ACCENT)], 58, "ExtraBold", -0.01)
-    bw, bh = bt.width + 120, 126
-    btn = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
-    ImageDraw.Draw(btn).rounded_rectangle([0, 0, bw - 1, bh - 1], radius=bh // 2, fill=ACCENT + (255,))
-    btn.alpha_composite(bt, ((bw - bt.width) // 2, (bh - bt.height) // 2 - 3))
-    resp = 1 + 0.03 * math.sin((lt - 0.8) * 5.5) if lt > 1.4 else 1.0
-    centro(base, btn, 740, alpha=clamp(b * 2), esc=(0.6 + 0.4 * eback(b)) * resp)
-    if lt > 1.5: anel_toque(base, W / 2 + bw / 2 - 80, 760, lt - 1.5)
-    centro(base, pilula("LINK NA BIO", 28, SURFACE + (255,), FG, borda=EDGE + (255,)), 855, alpha=clamp(ap(1.3) * 2))
-    k = ap(3.5)
+def progresso(base, atual, frac):
+    n = len(TL.TELA_SITE); w = (W - 120 - (n - 1) * 14) / n
+    cam = Image.new("RGBA", (W, 30), (0, 0, 0, 0)); d = ImageDraw.Draw(cam)
+    for i in range(n):
+        x = 60 + i * (w + 14)
+        d.rounded_rectangle([x, 8, x + w, 18], radius=5, fill=LINE + (255,))
+        f = 1 if i < atual else (frac if i == atual else 0)
+        if f > 0: d.rounded_rectangle([x, 8, x + w * f, 18], radius=5, fill=ACCENT + (255,))
+    base.alpha_composite(cam, (0, 205))
+
+def cena_tela(base, lt, t, nome, dur):
+    idx = TL.TELA_SITE.index(nome)
+    progresso(base, idx, clamp(lt / dur))
+    soco = 1 + 0.035 * (1 - eo(lt / 0.22)) if idx > 0 else 1.0
+    sai = clamp((lt - (dur - 0.35)) / 0.35) if idx == len(TL.TELA_SITE) - 1 else 0
+    esc = soco * (1 - 0.35 * eo(sai))
+    img = celular(nome, lt)
+    cola(base, _sombra, PX - 100, PY - 100, 0.9 * (1 - sai), esc)
+    cola(base, img, PX, PY, 1 - sai, esc)
+    selo = pilula("DEMONSTRAÇÃO DA INTERFACE", 20, BG + (225,), MUTED, padx=18, pady=8, track=0.1)
+    centro(base, selo, PY + SH_ - 20, alpha=1 - sai)
+    _, _, lado, y, _ = ETIQUETAS[nome]
+    k = (lt - 0.08) / 0.3
     if k > 0:
-        centro(base, pilula("SEGUE @banzeirosurf", 36, FG + (255,), ON_ACCENT, padx=34, pady=18), 990, alpha=clamp(k * 2),
-               esc=0.7 + 0.3 * eback(k))
-    k = ap(4.8)
+        e = etiqueta(nome)
+        x = 34 if lado == "esq" else W - 34 - e.width
+        cola(base, e, x, y, clamp(k * 3) * (1 - sai), (1.45 - 0.45 * eback(k)))
+
+def cena_mapa(base, lt, t, hook):
+    a = eo(lt / 0.3)
+    desenha_conversa(base, hook, t, ("mapa", lt), alpha=a)
+
+def cena_interacao(base, lt, t, hook):
+    desenha_conversa(base, hook, t, ("interacao", lt))
+    k = (lt - 3.0) / 0.35
     if k > 0:
-        centro(base, texto([("Manda pro parceiro que sempre pergunta", MUTED)], 38, "SemiBold"), 1120, alpha=clamp(k * 2))
-        centro(base, balao("como tá o mar?"), 1220, alpha=clamp((k - 0.4) * 2), esc=0.6 + 0.4 * eback(k - 0.4), dx=20)
-    centro(base, texto([("O mar não para.", ACCENT)], 52, "ExtraBold", -0.01), 1420, alpha=clamp(ap(7.0) * 2))
+        # o pedido de comentário entra no lugar do cabeçalho
+        w, h = W - 80, 180
+        cam = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        ImageDraw.Draw(cam).rounded_rectangle([0, 0, w - 1, h - 1], radius=40, fill=ACCENT + (255,))
+        a = texto([("Comenta seu pico!", ON_ACCENT)], 76, "ExtraBold", -0.02)
+        b = texto([("manda aí nos comentários", ON_ACCENT)], 34, "Bold")
+        cam.alpha_composite(a, ((w - a.width) // 2, 14)); cam.alpha_composite(b, ((w - b.width) // 2, 114))
+        pul = 1 + 0.025 * math.sin((lt - 3.0) * 6) if lt > 3.5 else 1.0
+        cola(base, cam, 40, HEADER_Y[0] - 20 - 260 * (1 - eo(k)), clamp(k * 2), (0.85 + 0.15 * eback(k)) * pul)
+
+def balao(txt):
+    t = texto([(txt, ON_ACCENT)], 46, "ExtraBold", -0.01)
+    w, h = t.width + 72, t.height + 40
+    img = _caixa_bolha(w, h, "in", FG)
+    img.alpha_composite(t, (36, 16))
+    return img
+
+def seta_encaminhar(tam=64, cor=ACCENT):
+    def des(d, ss, _):
+        s = tam * ss / 24
+        d.polygon([(x * s, y * s) for x, y in [(14, 4), (23, 12), (14, 20), (14, 15), (8, 15), (4, 18), (4, 13), (8, 9), (14, 9)]],
+                  fill=cor + (255,))
+    return suave(des, tam, tam)
+
+def cena_cta(base, lt, t, hook):
+    a0, a1 = TL.DIGITA
+    url = "banzeirosurf.com.br"
+    n = int(len(url) * clamp((lt - a0) / (a1 - a0)))
+    dig = url[:n] if lt < TL.ENVIA else ""
+    if lt < TL.CARD_FINAL + 0.6:
+        desenha_conversa(base, hook, t, ("cta", lt), digitado=dig, cursor=(int(lt * 4) % 2 == 0 or lt < a1),
+                         toque=(lt - TL.ENVIA) if lt >= TL.ENVIA - 0.15 else None)
+        if TL.ENVIA - 0.15 <= lt < TL.ENVIA + 0.6:
+            anel_toque(base, 970, INPUT_Y[0] + 54, lt - TL.ENVIA + 0.15)
+    # card final
+    k = (lt - TL.CARD_FINAL) / 0.5
+    if k <= 0:
+        return
+    y_off = 1900 * (1 - eo(k))
+    card = Image.new("RGBA", (W, H + 60), (0, 0, 0, 0))
+    ImageDraw.Draw(card).rounded_rectangle([0, 0, W, H + 80], radius=60, fill=BG + (255,))
+    card.alpha_composite(FUNDO, (0, 0))
+    ondas_rodape(card, t, 1.0, 1660)
+    base.alpha_composite(card, (0, int(y_off)))
+    ap = lambda st, d=0.3: (lt - TL.CARD_FINAL - st) / d
+    dy = y_off
+    centro(base, assinatura(70), 330 + dy, alpha=clamp(ap(0.25) * 2), esc=0.85 + 0.15 * eback(ap(0.25)))
+    centro(base, texto([("Confere o mar", FG)], 88, "ExtraBold", -0.02), 520 + dy, alpha=clamp(ap(0.35) * 2))
+    centro(base, texto([("antes de sair.", ACCENT)], 88, "ExtraBold", -0.02), 620 + dy, alpha=clamp(ap(0.45) * 2),
+           esc=0.88 + 0.12 * eback(ap(0.45)))
+    k2 = ap(0.55)
+    if k2 > 0:
+        centro(base, pilula("SEGUE @banzeirosurf", 40, FG + (255,), ON_ACCENT, padx=38, pady=20), 790 + dy,
+               alpha=clamp(k2 * 2), esc=0.7 + 0.3 * eback(k2))
+    k3 = ap(0.85)
+    if k3 > 0:
+        centro(base, texto([("Manda pro parceiro que sempre pergunta", MUTED)], 38, "SemiBold"), 930 + dy, alpha=clamp(k3 * 2))
+        b = balao("como tá o mar?")
+        centro(base, b, 1040 + dy, alpha=clamp((k3 - 0.4) * 2), esc=0.6 + 0.4 * eback(k3 - 0.4), dx=-30)
+        sa = seta_encaminhar(76)
+        mov = 10 * math.sin((lt - 3.0) * 6)
+        cola(base, sa, W / 2 + b.width / 2 - 10 + mov, 1040 + dy - 50, clamp((k3 - 0.8) * 2))
+    k4 = ap(1.7)
+    if k4 > 0:
+        centro(base, pilula("banzeirosurf.com.br  ·  LINK NA BIO", 32, ACCENT + (255,), ON_ACCENT, padx=34, pady=16),
+               1230 + dy, alpha=clamp(k4 * 2), esc=0.8 + 0.2 * eback(k4))
+    centro(base, texto([("O mar não para.", ACCENT)], 52, "ExtraBold", -0.01), 1400 + dy, alpha=clamp(ap(2.9) * 2))
 
 # ---------------------------------------------------------------------------
 def legenda(base, falas, lt):
@@ -355,9 +563,7 @@ def legenda(base, falas, lt):
     for i, ln in enumerate(quebra(atual[-1], 36, "SemiBold", 900)[:2]):
         img = texto([(ln, FG)], 36, "SemiBold")
         fundo = Image.new("RGBA", (img.width + 24, img.height + 4), BG2 + (210,))
-        centro(base, fundo, 1590 + i * 50); centro(base, img, 1590 + i * 50)
-
-PRIMEIRO_RECURSO = "melhor_pico"
+        centro(base, fundo, 1600 + i * 50); centro(base, img, 1600 + i * 50)
 
 def render_quadro(fi, hook, cenas, fundos, com_legenda):
     t = fi / FPS
@@ -370,21 +576,19 @@ def render_quadro(fi, hook, cenas, fundos, com_legenda):
         if q is not None:
             base.alpha_composite(q); base.alpha_composite(Image.new("RGBA", (W, H), BG + (205,)))
     if cid == "gancho": cena_gancho(base, lt, t, hook)
-    elif cid == "dor": cena_dor(base, lt, t)
-    elif cid == "mapa": cena_mapa(base, lt, t)
-    elif cid in RECURSOS: cena_recurso(base, lt, t, cid, cid == PRIMEIRO_RECURSO)
-    elif cid == "interacao": cena_interacao(base, lt, t)
-    elif cid == "cta": cena_cta(base, lt, t)
+    elif cid == "resposta": cena_resposta(base, lt, t, hook)
+    elif cid in TL.TELA_SITE: cena_tela(base, lt, t, cid, c["dur"])
+    elif cid == "mapa": cena_mapa(base, lt, t, hook)
+    elif cid == "interacao": cena_interacao(base, lt, t, hook)
+    elif cid == "cta": cena_cta(base, lt, t, hook)
     if com_legenda:
         falas = c["falas"] or next(x for x in reversed(cenas) if x["inicio"] < c["inicio"] and x["falas"])["falas"]
         legenda(base, falas, lt if c["falas"] else 99)
     flash = tremor = 0.0
     if cid == "gancho":
-        k = (lt - TL.IMPACTO_GANCHO) * FPS
-        if 0 <= k < 5: flash = 0.6 * (1 - k / 5)
-        if 0 <= k < 10: tremor = 18 * (1 - k / 10)
-    elif lt * FPS < 2 and cid not in ("sete_dias", "hora_a_hora", "satelite"):
-        flash = 0.12 * (1 - lt * FPS / 2)
+        k = (lt - TL.impacto_gancho(hook)) * FPS
+        if 0 <= k < 4: flash = 0.45 * (1 - k / 4)
+        if 0 <= k < 10: tremor = 16 * (1 - k / 10)
     img = base.convert("RGB")
     if tremor:
         dx = int(tremor * math.sin(fi * 2.3)); dy = int(tremor * math.cos(fi * 3.1))
@@ -395,13 +599,15 @@ def render_quadro(fi, hook, cenas, fundos, com_legenda):
 
 def capa(saida):
     base = FUNDO.copy()
-    ondas_rodape(base, 0.8, 1.0, 1660)
-    centro(base, pilula("SURF EM SANTA CATARINA", 30, BG + (230,), ACCENT, borda=ACCENT + (160,)), 380)
-    centro(base, texto([("Onde cair ", FG), ("hoje", ACCENT), ("?", FG)], 120, "ExtraBold", -0.02), 510)
-    centro(base, texto([("22 praias de SC num lugar só", MUTED)], 46, "Bold"), 620)
-    m = mapa(1.0, acende=1.0, rotulos=1.0).resize((int(MW * 0.82), int(MH * 0.82)), Image.LANCZOS)
-    cola(base, m, (W - m.width) / 2 + 20, 680)
-    centro(base, assinatura(44), 1580)
+    cabecalho(base, 99, [])
+    centro(base, chip_data(), 330)
+    b1 = bolha_texto("Onde cair", "in", True, (FG, ON_ACCENT))
+    b2 = bolha_texto("hoje?", "in", True, (ACCENT, ON_ACCENT))
+    cola(base, b1, MARGEM, 400); cola(base, b2, MARGEM, 400 + b1.height + 10)
+    m = bolha_mapa(1.0, 9.0)
+    cola(base, m, W - MARGEM - m.width, 760)
+    centro(base, texto([("22 praias de SC num lugar só", FG)], 48, "ExtraBold", -0.01), 1530)
+    centro(base, assinatura(44), 1640)
     base.convert("RGB").save(saida)
     print(saida)
 
