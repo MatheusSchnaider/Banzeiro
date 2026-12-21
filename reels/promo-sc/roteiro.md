@@ -21,7 +21,7 @@ Trilha: **pop acústico de praia** a 120 BPM em Sol maior (violão em batida, st
 | 7–17 s | Site | Celular com a gravação de tela e etiquetas batendo na batida: MELHOR PICO, 7 DIAS, HORA A HORA (atualizado a cada hora), SATÉLITE; barra de progresso em 4 partes | assobio |
 | 17–21 s | Mapa | Parceiro: "Mas tem a minha praia?"; você manda o mapa com as 22 praias acendendo | groove |
 | 21–27 s | Interação | Enquete no chat "Onde você mais cai em SC?" com Litoral Norte, Grande Floripa e Litoral Sul marcados em sequência (a região acende no mapa acima); "Comenta seu pico!" entra no lugar do cabeçalho | quebra só com violão e estalos; subida com virada de caixa aos 26 s |
-| 27–34 s | CTA | "banzeirosurf.com.br" digitado e enviado; o card final sobe: logo, "Confere o mar antes de sair.", SEGUE @banzeirosurf, "Manda pro parceiro que sempre pergunta" + "como tá o mar?" com seta de encaminhar, "banzeirosurf.com.br · LINK NA BIO", "O mar não para." | volta tudo com assobio; acorde final em Sol aos 33 s |
+| 27–34 s | CTA | "banzeirosurf.com" digitado e enviado; o card final sobe: logo, "Confere o mar antes de sair.", SEGUE @banzeirosurf, "Manda pro parceiro que sempre pergunta" + "como tá o mar?" com seta de encaminhar, "banzeirosurf.com · LINK NA BIO", "O mar não para." | volta tudo com assobio; acorde final em Sol aos 33 s |
 
 ## Ganchos (0 s a 3 s)
 
@@ -85,7 +85,7 @@ Confira no app se o seu Reels oferece stickers interativos. A disponibilidade mu
 >
 > Onde você mais cai em SC? Comenta seu pico 👇
 > Manda pro parceiro que sempre pergunta "como tá o mar?" e segue o @banzeirosurf.
-> 👉 banzeirosurf.com.br (link na bio)
+> 👉 banzeirosurf.com (link na bio)
 >
 > #surfsc #surf #santacatarina #floripa #garopaba #imbituba #bombinhas #itajai #saofranciscodosul #previsaodeondas #boletimdeondas
 

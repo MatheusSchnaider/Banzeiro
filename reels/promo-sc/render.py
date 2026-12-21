@@ -234,7 +234,7 @@ def bolha_link(apertado=0.0):
     inner.alpha_composite(a, ((inner.width - a.width) // 2, (inner.height - a.height) // 2))
     img.alpha_composite(inner, (14, 14))
     img.alpha_composite(texto([("Boletim de ondas de SC", ON_ACCENT)], 44, "ExtraBold", -0.01), (34, 262))
-    img.alpha_composite(texto([("banzeirosurf.com.br", ON_ACCENT)], 34, "SemiBold"), (34, 330))
+    img.alpha_composite(texto([("banzeirosurf.com", ON_ACCENT)], 34, "SemiBold"), (34, 330))
     if apertado > 0:
         sombra = Image.new("RGBA", img.size, (0, 0, 0, 0))
         ImageDraw.Draw(sombra).rounded_rectangle([0, 0, LINK_W - 1, LINK_H - 1], radius=40, fill=BG2 + (int(70 * apertado),))
@@ -293,7 +293,7 @@ def itens_conversa(hook):
         out.append(dict(t=s, lado="in", tipo="texto", txt=txt, dest=dest, tam=60))
     for cena, s, lado, tipo, txt in TL.CONVERSA:
         out.append(dict(t=cs[cena]["inicio"] + s, lado=lado, tipo=tipo, txt=txt, dest=False))
-    out.append(dict(t=cs["cta"]["inicio"] + TL.ENVIA + 0.12, lado="out", tipo="texto", txt="banzeirosurf.com.br", dest=False))
+    out.append(dict(t=cs["cta"]["inicio"] + TL.ENVIA + 0.12, lado="out", tipo="texto", txt="banzeirosurf.com", dest=False))
     out.sort(key=lambda x: x["t"])
     return out
 
@@ -514,7 +514,7 @@ def seta_encaminhar(tam=64, cor=ACCENT):
 
 def cena_cta(base, lt, t, hook):
     a0, a1 = TL.DIGITA
-    url = "banzeirosurf.com.br"
+    url = "banzeirosurf.com"
     n = int(len(url) * clamp((lt - a0) / (a1 - a0)))
     dig = url[:n] if lt < TL.ENVIA else ""
     if lt < TL.CARD_FINAL + 0.6:
@@ -552,7 +552,7 @@ def cena_cta(base, lt, t, hook):
         cola(base, sa, W / 2 + b.width / 2 - 10 + mov, 1040 + dy - 50, clamp((k3 - 0.8) * 2))
     k4 = ap(1.7)
     if k4 > 0:
-        centro(base, pilula("banzeirosurf.com.br  ·  LINK NA BIO", 32, ACCENT + (255,), ON_ACCENT, padx=34, pady=16),
+        centro(base, pilula("banzeirosurf.com  ·  LINK NA BIO", 32, ACCENT + (255,), ON_ACCENT, padx=34, pady=16),
                1230 + dy, alpha=clamp(k4 * 2), esc=0.8 + 0.2 * eback(k4))
     centro(base, texto([("O mar não para.", ACCENT)], 52, "ExtraBold", -0.01), 1400 + dy, alpha=clamp(ap(2.9) * 2))
 

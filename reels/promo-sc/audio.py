@@ -221,7 +221,7 @@ def trilha(hook):
     it0 = cs["interacao"]["inicio"]
     fx.add(whoosh(0.3), it0 + 2.8, 0.25); fx.add(pop(), it0 + 3.05, 0.35)
     c0 = cs["cta"]["inicio"]
-    a0, a1 = TL.DIGITA; url = "banzeirosurf.com.br"
+    a0, a1 = TL.DIGITA; url = "banzeirosurf.com"
     for k in range(len(url)):
         fx.add(tique(), c0 + a0 + (a1 - a0) * (k + 0.5) / len(url), 0.05, 0.2)
     fx.add(clique(), c0 + TL.ENVIA, 0.45); fx.add(fiu(), c0 + TL.ENVIA + 0.07, 0.35, 0.2)
