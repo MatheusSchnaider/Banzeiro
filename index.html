@@ -220,10 +220,10 @@ section > .sub { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
 .wavestrip svg:nth-child(3) { opacity: .95; animation-duration: 8s; }
 .wavestrip path { fill: var(--accent); }
 @keyframes drift { to { transform: translateX(-50%); } }
-.wavediv { position: relative; height: 72px; overflow: hidden; margin-block: -12px; width: 100vw; margin-inline: calc(50% - 50vw); }
+.wavediv { position: relative; height: 96px; overflow: hidden; margin-block: 4px; width: 100vw; margin-inline: calc(50% - 50vw); }
 /* A faixa sai do container e ocupa a largura da tela; o clip evita rolagem lateral (100vw inclui a barra de rolagem). */
 html, body { overflow-x: clip; }
-.wavediv svg { position: absolute; left: 0; bottom: 0; width: 200%; height: 72px; animation: drift 14s linear infinite; }
+.wavediv svg { position: absolute; left: 0; top: 0; width: 200%; height: 96px; animation: drift 14s linear infinite; }
 .wavediv svg:nth-child(2) { animation-duration: 20s; animation-direction: reverse; }
 .wavediv svg:nth-child(3) { animation-duration: 26s; }
 .wavediv path { fill: var(--bar); }
@@ -848,8 +848,9 @@ function home() {
     WAVES + homeMap();
 }
 /* Divisória de ondas entre seções (a mesma ideia do rodapé da página 404). */
-const WAVES = '<div class="wavediv" aria-hidden="true">' + [[30, 18], [44, 14], [58, 10]].map(([y, a]) =>
-  '<svg viewBox="0 0 960 72" preserveAspectRatio="none"><path d="M0 ' + y + ' q30 -' + a + ' 60 0' + ' t60 0'.repeat(15) + ' V72 H0 Z"/></svg>').join('') + '</div>';
+const WAVES = '<div class="wavediv" aria-hidden="true">' + [[18, 78, 14], [30, 66, 11], [42, 54, 7]].map(([t, b, a]) =>
+  '<svg viewBox="0 0 960 96" preserveAspectRatio="none"><path d="M0 ' + t + ' q30 -' + a + ' 60 0' + ' t60 0'.repeat(15) +
+  ' V' + b + ' q-30 ' + a + ' -60 0' + ' t-60 0'.repeat(15) + ' Z"/></svg>').join('') + '</div>';
 
 /* ---------- Pico perto de você ---------- */
 const CITIES = [
