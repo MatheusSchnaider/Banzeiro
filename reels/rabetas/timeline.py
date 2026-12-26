@@ -28,24 +28,21 @@ HOOK_PRINCIPAL = "A"
 DUR_GANCHO = 3.0
 
 CENAS = [
-    ("regra", 6.0, [(0.2, "Regra de ouro da rabeta: mais área, mais sustentação e soltura."),
+    ("regra", 7.0, [(0.2, "Regra de ouro da rabeta: mais área, mais sustentação e soltura."),
                     (3.2, "Menos área, mais pegada e controle.")]),
-    ("squash", 7.0, [(0.2, "Squash: a faz-tudo."),
+    ("squash", 8.0, [(0.2, "Squash: a faz-tudo."),
                      (1.8, "Área na ponta e cantos definidos: sustenta, responde rápido e solta nas batidas.")]),
-    ("swallow", 7.0, [(0.2, "Swallow: duas mini rabetas em uma."),
+    ("swallow", 8.0, [(0.2, "Swallow: duas mini rabetas em uma."),
                       (2.4, "Mantém área pra gerar velocidade, e cada ponta vira um pivô.")]),
-    ("round", 7.0, [(0.2, "Round: menos área e nenhum canto."),
+    ("round", 8.0, [(0.2, "Round: menos área e nenhum canto."),
                     (2.6, "A água contorna suave, e a curva sai longa e fluida.")]),
-    ("pin", 7.0, [(0.2, "Pin: área mínima."),
+    ("pin", 8.0, [(0.2, "Pin: área mínima."),
                   (1.6, "Afunda, crava na parede e segura no drop e no tubo de onda grande.")]),
     ("dica", 4.0, [(0.2, "Mas a rabeta não trabalha sozinha: largura, volume e quilhas mudam tudo.")]),
-    ("desafio", 9.0, [(0.2, "Qual rabeta você coloca em cada mar?"),
-                      (6.2, "Mar um: swallow ou squash. Mar dois: pin.")]),
     ("cta", 9.0, [(0.3, "Salva pra acertar na próxima prancha."),
                   (2.9, "Comenta qual rabeta tá na sua mágica hoje e segue o @banzeirosurf.")]),
 ]
 
-CONTAGEM = (3.0, 6.0)   # desafio: 3·2·1 em silêncio de narração; a resposta acende no fim
 ORDEM = ["squash", "swallow", "round", "pin"]
 
 def cenas(hook=HOOK_PRINCIPAL):

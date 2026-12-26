@@ -3,14 +3,14 @@
 A mesma silhueta de prancha (vista de baixo, bico para cima) troca só a rabeta com morph
 suave. Contorno-fantasma da Squash como referência, fluxo de água (solta seco nos cantos ×
 abraça a curva), arco na onda, barras comparativas (a área é calculada da geometria
-esquemática), dica, desafio com 3·2·1 e CTA.
+esquemática), dica e CTA.
 
 Uso:
     python3 render.py                 # gancho principal (A)
     python3 render.py --gancho B      # outro gancho (A, B ou C)
     python3 render.py --todos         # os três ganchos (o corpo é renderizado uma vez só)
     python3 render.py --cena round    # um estado isolado: gancho, regra, squash, swallow, round,
-                                      # pin, dica, desafio, cta
+                                      # pin, dica, cta
     python3 render.py --capa          # só a capa (thumbnail) em PNG
     python3 render.py --quadros 5 20  # só quadros de prévia (PNG)
     python3 render.py --legendas      # queima a narração como legenda

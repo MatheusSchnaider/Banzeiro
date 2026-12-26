@@ -1,10 +1,9 @@
 """Trilha do Reels "Rabetas": surf rock leve em Lá maior (118 BPM).
 
 Guitarra dedilhada/batida (Karplus-Strong) em A-E-F#m-D, baixo, bateria (bumbo, caixa,
-chimbal) e uma melodia de guitarra limpa no refrão. A trilha some durante o 3·2·1.
+chimbal) e uma melodia de guitarra limpa no refrão. A trilha respira na dica.
 Efeitos: whoosh nas trocas de rabeta, "clique" de encaixe quando o morph termina, chiado
-de água quando o fluxo e o arco aparecem, pops nos cards, bipes secos na contagem e chime
-na revelação do desafio. Tudo gerado por código.
+de água quando o fluxo e o arco aparecem e pops nos cards. Tudo gerado por código.
 Locução opcional com ducking moderado. Sem locução, sai a -18 LUFS.
 
     python3 audio.py saida.wav [--gancho A]
@@ -78,7 +77,6 @@ def trilha(hook):
     total = TL.duracao_total(hook)
     m, fx = Mix(total), Mix(total, 3)
     fim = total - 0.4
-    d0 = cs["desafio"]["inicio"]; a0, a1 = TL.CONTAGEM
     cheio = lambda tt: not (cs["dica"]["inicio"] <= tt < cs["dica"]["inicio"] + cs["dica"]["dur"]) and tt >= 3.0
     compasso = 0; t0 = 0.0
     while t0 < fim:
@@ -114,20 +112,16 @@ def trilha(hook):
         fx.add(pop(), c0 + 2.2, 0.25); fx.add(pop(), c0 + 4.2, 0.22)
     k0 = cs["dica"]["inicio"]
     for st in (1.4, 1.9, 2.4): fx.add(pop(), k0 + st, 0.3)
-    for st in (0.4, 0.6): fx.add(pop(), d0 + st, 0.28)
-    for i in range(3): fx.add(bipe(880, 0.12), d0 + a0 + i, 0.32)
-    fx.add(bipe(1320, 0.3), d0 + a1, 0.3); fx.add(chime(), d0 + a1, 0.42)
     c0 = cs["cta"]["inicio"]
     for st in (0.0, 2.8, 3.0, 3.2, 3.4, 3.6, 5.2): fx.add(pop(), c0 + st, 0.26)
 
-    # a trilha some na contagem e respira na dica
+    # a trilha respira na dica
     env = np.ones(m.n)
     def cai(a, b, prof, r=0.15):
         i0, i1, rr = int(a * SR), int(b * SR), int(r * SR)
         env[i0:i1] = np.minimum(env[i0:i1], 1 - prof)
         env[max(0, i0 - rr):i0] = np.minimum(env[max(0, i0 - rr):i0], np.linspace(1, 1 - prof, i0 - max(0, i0 - rr)))
         env[i1:i1 + 3 * rr] = np.minimum(env[i1:i1 + 3 * rr], np.linspace(1 - prof, 1, 3 * rr))
-    cai(d0 + a0 - 0.1, d0 + a1, 0.88)
     cai(k0, k0 + cs["dica"]["dur"] - 0.2, 0.35)
     m.L *= env; m.R *= env
     for mix, q in ((m, 0.2), (fx, 0.12)):
