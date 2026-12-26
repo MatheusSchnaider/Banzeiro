@@ -1,0 +1,5 @@
+out/
+__pycache__/
+midia/locucao/*
+midia/cenas/*
+!midia/**/.gitkeep
