@@ -1,6 +1,6 @@
 # Volume da prancha: o que muda com cada litragem (Reels / TikTok)
 
-1080x1920 · 30 fps · **59 s** · narração com 146 palavras (gancho A) · trilha de bossa praiana em Ré maior, 124 BPM
+1080x1920 · 30 fps · **59 s** · narração com 150 palavras (gancho A) · trilha de bossa praiana em Ré maior, 124 BPM
 
 Todos os litros usam um **surfista de referência de ~75 kg** e são **faixas aproximadas (~)**: mudam com nível, preparo físico, idade e tipo de onda. A nota aparece na tela em todas as cenas com números.
 
@@ -26,9 +26,7 @@ Visual dos três ganchos:
 | 0:17–0:25 | O medidor desliza. A prancha sobe até o meio-termo e o patinho fica no meio. | **~30–33 L · ~0,40–0,44 L/kg** · "equilíbrio na linha d'água", depois "entra bem · embalo · fura sem sofrer" | "Volume equilibrado: o dia a dia do intermediário." / (0:20) "Entra bem, atravessa seção com embalo e ainda fura sem sofrer." |
 | 0:25–0:33 | Boia alto e rema leve. No patinho a prancha não afunda e "a espuma te pega". | **~36–42+ L · ~0,48–0,56+ L/kg** · "fish · groveler · funboard" · "O preço: patinho difícil, borda quica" · selo (0:30,8–0:32,8) "mid-length / longboard: ~45–90+ L" | "Muito volume: boia alto, rema fácil e entra cedo, mesmo no mar fraco." / (0:29,4) "Mas pra afundar no patinho e cravar a borda, sofre." |
 | 0:33–0:40 | Corte transversal de duas pranchas de **30 L** | Esquerda: ESPUMA NO PEITO, borda fina: "rema bem e crava a borda fácil" · Direita: ESPUMA NAS BORDAS, borda grossa: "boia muito de lado, mais força pra cavar" · "Mesma litragem, prancha completamente diferente." · "volume + distribuição + rocker + formato" | "E volume não é tudo: duas pranchas de trinta litros podem ser bem diferentes." / (0:37,4) "Manda onde a espuma fica." |
-| 0:40–0:43,6 | Desafio: MAR 1 e MAR 2 lado a lado, chips 28 L e 38 L flutuando | "Qual litragem pra cada mar?" · MAR 1: 0,5 m gorda e fraca · MAR 2: 2,0 m cavada e rápida | "Mar fraco ou mar cavado: qual litragem pra cada um?" |
-| **0:43,6–0:46,6** | **Contagem 3 · 2 · 1** | Círculo com o número + "Crava nos comentários!" | **(silêncio, só os bipes)** |
-| 0:46,6–0:49 | Revelação + chime: os chips voam para o mar certo, com check | **MAR 1 → 38 L · MAR 2 → 28 L** · "Pro dia a dia? ~30–33 L." | "Fraco, trinta e oito. Cavado, vinte e oito." |
+| 0:40–0:49 | Navegador: o endereço é digitado na barra, depois o card de previsão do "seu pico" troca de dia | "Primeiro, olha o mar" · banzeirosurf.com · HOJE: 0,6 m · 7 s → "dia de mais litros" · SÁBADO: 1,8 m · 13 s → "dia de menos litros" · (0:46,2) "banzeirosurf.com · LINK NA BIO" · "previsão de ondas, período, vento e maré do seu pico" | "Pra saber qual prancha levar, primeiro olha o mar." / (0:43,4) "No banzeirosurf.com tem altura, período e vento do seu pico. Link na bio." |
 | 0:49–0:59 | CTA + assinatura | "Salva esse vídeo pra não errar na próxima prancha." · "Comenta: seu peso + litros da sua mágica" (ex.: 75 kg · 31 L) · "SEGUE @banzeirosurf" · "Volume certo, surf solto." | "Salva pra não errar na próxima prancha." / (0:52,2) "Comenta seu peso e quantos litros tem a sua mágica, e segue o @banzeirosurf." |
 
 ## 3. Texto por blocos (para gravar ou gerar em TTS)
@@ -41,7 +39,7 @@ Cada bloco gravado entra no início da sua cena, como `midia/locucao/<bloco>.wav
 - **medio**: Volume equilibrado: o dia a dia do intermediário. … Entra bem, atravessa seção com embalo e ainda fura sem sofrer.
 - **alto**: Muito volume: boia alto, rema fácil e entra cedo, mesmo no mar fraco. … Mas pra afundar no patinho e cravar a borda, sofre.
 - **espuma**: E volume não é tudo: duas pranchas de trinta litros podem ser bem diferentes. … Manda onde a espuma fica.
-- **desafio**: Mar fraco ou mar cavado: qual litragem pra cada um? … *(pausa de 3 s: deixe silêncio no arquivo)* … Fraco, trinta e oito. Cavado, vinte e oito.
+- **site**: Pra saber qual prancha levar, primeiro olha o mar. … No banzeiro surf ponto com tem altura, período e vento do seu pico. Link na bio.
 - **cta**: Salva pra não errar na próxima prancha. … Comenta seu peso e quantos litros tem a sua mágica, e segue o arroba banzeirosurf.
 
 A narração diz "patinho" em vez de *duck-dive*. Os termos em inglês aparecem só na tela, mas se quiser ler:
@@ -53,7 +51,7 @@ A narração diz "patinho" em vez de *duck-dive*. Os termos em inglês aparecem 
 ## 4. Sticker
 
 - **Enquete** de 0:25 a 0:33 (cena do muito volume): "Na sua prancha hoje: sobra volume, falta volume ou tá cravada?"
-- Opcional: **Quiz** de 0:40 a 0:46: "Mar 2 (2,0 m cavada): qual litragem?" 28 L · 38 L (certa: **28 L**).
+- **Link** de 0:46 até o fim: sticker de link para banzeirosurf.com.
 
 ## 5. Capa e legenda
 
@@ -72,9 +70,9 @@ Volume (litragem) é flutuação, e muda tudo: remada, patinho, entrada na onda 
 
 ⚠️ Valores pra um surfista de ~75 kg, faixas aproximadas: nível, preparo, idade e onda mudam a conta. E volume não é tudo: onde a espuma fica, o rocker e o formato também mudam a prancha.
 
-🧩 Desafio: mar 0,5 m fraco e mar 2,0 m cavado. 28 L ou 38 L pra cada? Crava nos comentários 👇
+🌊 Antes de escolher a prancha, olha o mar: altura, período e vento do seu pico em banzeirosurf.com (link na bio).
 
-Comenta seu peso e quantos litros tem a sua mágica, salva pra não errar na próxima prancha e segue @banzeirosurf.
+Comenta 👇 seu peso e quantos litros tem a sua mágica, salva pra não errar na próxima prancha e segue @banzeirosurf.
 
 #surf #pranchadesurf #litragem #volume #shape #surfbrasil #dicasdesurf #banzeirosurf
 ```

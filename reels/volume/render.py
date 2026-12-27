@@ -3,8 +3,8 @@
 Corte lateral na linha d'água com o bonequinho remando: a mesma cena com pouco volume
 (senta fundo), equilibrado e muito volume (boia alto), mais um mini patinho (duck-dive)
 em cada faixa, medidor de litros com ~L/kg (referência ~75 kg) e barras comparativas.
-Depois: distribuição da espuma (duas pranchas de 30 L em corte transversal), desafio
-MAR 1 × MAR 2 com 28 L × 38 L e CTA.
+Depois: distribuição da espuma (duas pranchas de 30 L em corte transversal), convite
+para o site (banzeirosurf.com: olhar o mar antes de escolher a prancha) e CTA.
 
 Uso:
     python3 render.py                 # gancho principal (A)
@@ -16,7 +16,7 @@ Uso:
     python3 render.py --legendas      # queima a narração como legenda
 
 Mídia opcional: midia/locucao/<cena>.wav (gancho, volume, pouco, medio, alto, espuma,
-desafio, cta; gancho_B.wav ...).
+site, cta; gancho_B.wav ...).
 """
 import argparse, math, os, subprocess, sys
 from multiprocessing import Pool
@@ -464,46 +464,60 @@ def onda_card(w, h, t, grande, titulo_txt, sub):
         img.alpha_composite(texto([(ln, FG if m == 0 else MUTED)], 30 if m == 0 else 24, "ExtraBold" if m == 0 else "SemiBold"), (24, 84 + m * 40))
     return img
 
-def chip_litros(txt, cor=FG, tam=54):
-    return pilula(txt, tam, cor + (255,), ON_ACCENT, padx=28, pady=14)
+DIAS = [(1.8, "HOJE", "0,6 m", "7 s", "terral fraco", "mar pequeno e fraco", "dia de mais litros", INFO),
+        (4.6, "SÁBADO", "1,8 m", "13 s", "terral fraco", "mar grande e cavado", "dia de menos litros", ACCENT)]
 
-def cena_desafio(base, lt, t):
-    peca(base, lt, "DESAFIO · SURFISTA ~75 kg")
-    titulo(base, lt, [("Qual litragem ", FG)], y=265, tam=88)
-    titulo(base, max(0, lt - 0.1), [("pra cada mar?", ACCENT)], y=355, tam=88)
-    a0, a1 = TL.CONTAGEM
-    rev = lt >= a1
-    cards = [(False, "MAR 1", ["0,5 m · gorda e fraca", "quer entrar em todas"]),
-             (True, "MAR 2", ["2,0 m · cavada e rápida", "varar série e cravar a borda"])]
-    for j, (gr, tt, sub) in enumerate(cards):
-        kk = (lt - 0.3 - 0.25 * j) / 0.3
-        if kk <= 0: continue
-        cola(base, onda_card(490, 520, t, gr, tt, sub), 40 + j * 510, 430, clamp(kk * 2))
-    # chips: flutuam no meio; na revelação, vão para o mar certo
-    for j, (txt, alvo) in enumerate([("28 L", 1), ("38 L", 0)]):
-        kk = (lt - 1.0 - 0.2 * j) / 0.3
-        if kk <= 0: continue
-        x_meio, y_meio = 380 + 320 * j, 1080 + 10 * math.sin(t * 3 + j * 2)
-        if rev:
-            u = eo((lt - a1) / 0.5)
-            x_alvo, y_alvo = 285 + alvo * 510, 880
-            x, y = x_meio + (x_alvo - x_meio) * u, y_meio + (y_alvo - y_meio) * u
-            centro(base, chip_litros(txt, ACCENT), y, cx=x, esc=1 + 0.1 * math.sin(math.pi * u))
-            carimbo(base, lt, a1 + 0.45, "check", x + 120, y - 20, 64)
-        else:
-            centro(base, chip_litros(txt, FG), y_meio, cx=x_meio, alpha=clamp(kk * 2), esc=0.8 + 0.2 * eback(kk))
-    if rev:
-        centro(base, texto([("MAR 1 → 38 L  ·  MAR 2 → 28 L", FG)], 44, "ExtraBold"), 1080, alpha=clamp((lt - a1 - 0.4) / 0.3))
-        centro(base, rotulo("Pro dia a dia? ~30–33 L.", 34, ON_ACCENT, INFO + (255,)), 1170, alpha=clamp((lt - a1 - 0.8) / 0.3))
-    if a0 <= lt < a1:
-        n = 3 - int(lt - a0); u = (lt - a0) % 1
-        cam = Image.new("RGBA", (240, 240), (0, 0, 0, 0)); d = ImageDraw.Draw(cam)
-        d.ellipse([8, 8, 232, 232], fill=BG2 + (240,), outline=LINE + (255,), width=10)
-        d.arc([8, 8, 232, 232], -90, -90 + 360 * (1 - u), fill=ACCENT + (255,), width=10)
-        ti = texto([(str(n), FG)], 120, "ExtraBold"); cam.alpha_composite(ti, ((240 - ti.width) // 2, (240 - ti.height) // 2 - 8))
-        centro(base, cam, 1300, esc=1.1 - 0.1 * eo(u / 0.25))
-        centro(base, rotulo("Crava nos comentários!", 36, ON_ACCENT, ACCENT + (255,)), 1470)
-    nota_ref(base, clamp((lt - 0.5) / 0.3), y=1560)
+def navegador(lt, t):
+    """card de navegador com o endereço sendo digitado e o card de previsão do dia."""
+    w, h = 880, 760
+    img = cartao(w, h, LINE, BG2 + (245,), raio=40, larg=4); d = ImageDraw.Draw(img)
+    for j, c in enumerate([ERRO, ACCENT, BAR]): d.ellipse([34 + j * 34, 32, 56 + j * 34, 54], fill=c + (255,))
+    d.rounded_rectangle([150, 22, w - 30, 66], radius=22, fill=BG + (255,), outline=LINE + (255,), width=2)
+    a0, a1 = TL.DIGITA
+    n = int(len(TL.URL) * clamp((lt - a0) / (a1 - a0)))
+    txt = TL.URL[:n] + ("|" if lt < a1 + 0.4 and int(t * 3) % 2 == 0 else "")
+    img.alpha_composite(texto([(txt or " ", FG)], 28, "Bold"), (176, 28))
+    d.line([(0, 90), (w, 90)], fill=LINE + (255,), width=2)
+    if lt < a1 + 0.1:
+        return img
+    img.alpha_composite(assinatura(34), (34, 112))
+    atual = [x for x in DIAS if x[0] <= lt]
+    dia = atual[-1] if atual else DIAS[0]
+    st, nome, alt, per, vento, mar, litros, cor = dia
+    k = eo((lt - st) / 0.35) if atual else eo((lt - a1) / 0.4)
+    card = cartao(w - 68, 520, cor, SURFACE + (240,), raio=28, larg=3)
+    card.alpha_composite(texto([("SEU PICO · " + nome, MUTED)], 26, "ExtraBold", 0.1), (30, 26))
+    for m, (rot_, val) in enumerate([("ONDAS", alt), ("PERÍODO", per), ("VENTO", vento)]):
+        x = 30 + m * 268
+        card.alpha_composite(texto([(rot_, MUTED)], 22, "ExtraBold", 0.12), (x, 84))
+        card.alpha_composite(texto([(val, FG)], 54 if m < 2 else 36, "ExtraBold", -0.02), (x, 116 if m < 2 else 128))
+    dc = ImageDraw.Draw(card)   # mini gráfico de ondas (barras por hora)
+    base_h = 0.6 if nome == "HOJE" else 1.8
+    for b in range(16):
+        v = base_h * (0.8 + 0.25 * math.sin(b * 0.55 + (0 if nome == "HOJE" else 1.3)))
+        bh = 150 * v / 2.2
+        dc.rounded_rectangle([30 + b * 49, 400 - bh, 30 + b * 49 + 34, 400], radius=8, fill=(cor if b == 6 else BAR) + (255,))
+    card.alpha_composite(texto([("altura ao longo do dia", MUTED)], 22, "SemiBold"), (30, 420))
+    card.alpha_composite(texto([(mar, FG)], 30, "ExtraBold"), (30, 460))
+    cola(img, card, 34, 196 + (1 - k) * 30, k)
+    return img
+
+def cena_site(base, lt, t):
+    peca(base, lt, "ANTES DE ESCOLHER A PRANCHA")
+    titulo(base, lt, [("Primeiro, ", FG), ("olha o mar", ACCENT)], y=275, tam=92)
+    cola(base, navegador(lt, t), 100, 380, clamp(lt / 0.3), esc=1.0)
+    # leitura do dia → faixa de litros (lição do vídeo, não recurso do site)
+    for st, nome, alt, per, vento, mar, litros, cor in DIAS:
+        if st <= lt < st + 2.8 or (st == DIAS[-1][0] and lt >= st):
+            k = (lt - st - 0.5) / 0.3
+            if k > 0:
+                txt = f"{alt} · {per}  →  {litros}"
+                centro(base, rotulo(txt, 38, ON_ACCENT, cor + (255,)), 1210, alpha=clamp(k * 2), esc=0.85 + 0.15 * eback(k))
+    k = (lt - 6.2) / 0.3
+    if k > 0:
+        centro(base, pilula("banzeirosurf.com  ·  LINK NA BIO", 36, FG + (255,), ON_ACCENT, padx=36, pady=18), 1320,
+               alpha=clamp(k * 2), esc=0.7 + 0.3 * eback(k))
+        centro(base, texto([("previsão de ondas, período, vento e maré do seu pico", MUTED)], 28, "SemiBold"), 1400, alpha=clamp((k - 0.3) * 2))
 
 def cena_cta(base, lt, t):
     ap = lambda st, d=0.3: (lt - st) / d
@@ -533,7 +547,7 @@ def legenda(base, falas, lt):
 
 CENAS_FN = {"volume": cena_volume, "pouco": lambda b, lt, t: cena_faixa(b, lt, t, "pouco"),
             "medio": lambda b, lt, t: cena_faixa(b, lt, t, "medio"), "alto": lambda b, lt, t: cena_faixa(b, lt, t, "alto"),
-            "espuma": cena_espuma, "desafio": cena_desafio, "cta": cena_cta}
+            "espuma": cena_espuma, "site": cena_site, "cta": cena_cta}
 
 def render_quadro(fi, hook, com_legenda):
     cenas = TL.cenas(hook)

@@ -40,13 +40,14 @@ CENAS = [
                    (4.4, "Mas pra afundar no patinho e cravar a borda, sofre.")]),
     ("espuma", 7.0, [(0.2, "E volume não é tudo: duas pranchas de trinta litros podem ser bem diferentes."),
                      (4.4, "Manda onde a espuma fica.")]),
-    ("desafio", 9.0, [(0.2, "Mar fraco ou mar cavado: qual litragem pra cada um?"),
-                      (6.6, "Fraco, trinta e oito. Cavado, vinte e oito.")]),
+    ("site", 9.0, [(0.2, "Pra saber qual prancha levar, primeiro olha o mar."),
+                   (3.4, "No banzeirosurf.com tem altura, período e vento do seu pico. Link na bio.")]),
     ("cta", 10.0, [(0.3, "Salva pra não errar na próxima prancha."),
                    (3.2, "Comenta seu peso e quantos litros tem a sua mágica, e segue o @banzeirosurf.")]),
 ]
 
-CONTAGEM = (3.6, 6.6)   # desafio: 3·2·1 em silêncio de narração; a resposta acende no fim
+DIGITA = (0.3, 1.5)     # site: o endereço é digitado na barra
+URL = "banzeirosurf.com"
 
 # faixas (~75 kg): litros, L/kg, barras (remada, patinho, controle na cavada, estabilidade)
 FAIXAS = {

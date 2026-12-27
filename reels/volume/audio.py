@@ -2,8 +2,8 @@
 
 Violão de nylon dedilhado (Karplus-Strong) em Dmaj7-Bm7-Em7-A7, baixo alternado em
 semínima, shaker e aro com a batida de bossa. Efeitos: whoosh nas trocas de faixa, pops
-nos medidores, borbulhas no patinho, respingo na quebra do gancho, bipes secos no 3·2·1
-(sem narração) e chime na revelação. Tudo gerado por código.
+nos medidores, borbulhas no patinho, respingo na quebra do gancho, teclas digitando o
+endereço do site e chime no "link na bio". Tudo gerado por código.
 Locução opcional com ducking moderado. Sem locução, sai a -18 LUFS.
 
     python3 audio.py saida.wav [--gancho A]
@@ -17,7 +17,7 @@ PASTA = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(PASTA, "..", "comum"))
 sys.path.insert(0, PASTA)
 from sons import (SR, Mix, filt, media_movel, le_audio, adsr, nota, corda, whoosh,  # noqa: E402
-                  impacto, pop, sino, bipe, BUMBO, CHC)
+                  impacto, pop, sino, tique, clique, BUMBO, CHC)
 import timeline as TL  # noqa: E402
 
 BPM = 124
@@ -129,17 +129,15 @@ def trilha(hook):
         for st in (1.2, 3.0 if nome == "medio" else 4.0 if nome == "pouco" else 4.4): fx.add(pop(), f0 + st, 0.22)
     e0 = cs["espuma"]["inicio"]
     for st in (0.3, 0.6, 1.6, 2.1, 3.4, 4.6): fx.add(pop(), e0 + st, 0.24)
-    d0 = cs["desafio"]["inicio"]; a0, a1 = TL.CONTAGEM
-    for st in (0.3, 0.55, 1.0, 1.2): fx.add(pop(), d0 + st, 0.24)
-    for i in range(3): fx.add(bipe(880, 0.12), d0 + a0 + i, 0.32)
-    fx.add(bipe(1320, 0.3), d0 + a1, 0.3); fx.add(chime(), d0 + a1, 0.45)
+    s0 = cs["site"]["inicio"]; a0, a1 = TL.DIGITA
+    for i in range(len(TL.URL)):   # digitação do endereço
+        fx.add(tique(), s0 + a0 + (a1 - a0) * i / len(TL.URL), 0.16, 0.1 * ((i % 3) - 1))
+    fx.add(clique(), s0 + a1 + 0.05, 0.3)
+    for st in (1.8, 2.3, 4.6, 5.1): fx.add(pop(), s0 + st, 0.24)
+    fx.add(chime(), s0 + 6.2, 0.35)
     k0 = cs["cta"]["inicio"]
     for st in (0.0, 3.1, 3.4, 5.6): fx.add(pop(), k0 + st, 0.26)
 
-    env = np.ones(m.n)
-    i0, i1, r = int((d0 + a0 - 0.1) * SR), int((d0 + a1) * SR), int(0.15 * SR)
-    env[i0:i1] = 0.12; env[i0 - r:i0] = np.linspace(1, 0.12, r); env[i1:i1 + 3 * r] = np.linspace(0.12, 1, 3 * r)
-    m.L *= env; m.R *= env
     for mix, q in ((m, 0.2), (fx, 0.1)):
         mix.L += q * reverb(mix.L, seed=1); mix.R += q * reverb(mix.R, seed=2)
     return m, fx, total
