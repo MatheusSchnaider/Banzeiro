@@ -1,10 +1,10 @@
 """Trilha do Reels "A batalha das 6h da manhã": pop animado em Lá maior (120 BPM), crescente.
 
 Começa só com sintetizador em pulso e palmas; ganha bumbo, baixo e melodia a cada round;
-cai na pausa interativa (3·2·1 sem narração) e volta cheia no placar e no CTA.
+fica cheia no placar e no CTA.
 Efeitos: despertador no segundo 0, whooshes, pop de notificação a cada mensagem do grupo,
-flop de frustração (buzina leve descendo) no Time Chute, chime de acerto no Time Banzeiro,
-carimbos no placar, bipes secos na contagem e chime na revelação. Tudo gerado por código.
+flop de frustração (buzina leve descendo) no Time Chute, chime de acerto no Time Banzeiro
+e carimbos no placar. Tudo gerado por código.
 Locução opcional com ducking moderado. Sem locução, sai a -18 LUFS.
 
     python3 audio.py saida.wav
@@ -17,7 +17,7 @@ PASTA = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(PASTA, "..", "comum"))
 sys.path.insert(0, PASTA)
 from sons import (SR, Mix, filt, media_movel, le_audio, adsr, nota, whoosh,  # noqa: E402
-                  impacto, pop, sino, bipe, BUMBO, CAIXA, CHC)
+                  impacto, pop, sino, BUMBO, CAIXA, CHC)
 import timeline as TL  # noqa: E402
 
 BPM = 120
@@ -96,7 +96,7 @@ def trilha(hook):
     total = TL.duracao_total(hook)
     m, fx = Mix(total), Mix(total, 3)
     fim = total - 0.5
-    p0 = cs["pausa"]["inicio"]; p1 = cs["placar"]["inicio"]
+    p1 = cs["placar"]["inicio"]
     t0 = 0.0; comp = 0
     while t0 < fim:
         ac, raiz = ACORDES[comp % 4]
@@ -104,11 +104,8 @@ def trilha(hook):
             tt = t0 + e * BEAT / 2
             if tt >= fim: break
             lv = intensidade(tt, cs)
-            pausa = p0 <= tt < p1
             # pulso de sintetizador nas colcheias
-            for k, mm in enumerate(ac): m.add(synth(mm + 12, BEAT / 2 * 0.9, 0.4), tt + 0.004 * k, 0.05 if pausa else 0.07, -0.2 + 0.13 * k)
-            if pausa:
-                continue
+            for k, mm in enumerate(ac): m.add(synth(mm + 12, BEAT / 2 * 0.9, 0.4), tt + 0.004 * k, 0.07, -0.2 + 0.13 * k)
             if e in (2, 6): m.add(palma(), tt, 0.35, 0.1)
             m.add(CHC, tt, 0.12 if e % 2 else 0.16, 0.3)
             if lv >= 1:
@@ -135,19 +132,11 @@ def trilha(hook):
     r3 = cs["round3"]["inicio"]
     fx.add(flop(), r3 + 1.6, 0.36, -0.2); fx.add(impacto(), r3 + 2.2, 0.25)
     fx.add(chime(), r3 + 4.4, 0.36, 0.2)
-    a0, a1 = TL.CONTAGEM
-    for st in (0.6, 0.95): fx.add(pop(), p0 + st, 0.24)
-    for i in range(3): fx.add(bipe(880, 0.12), p0 + a0 + i, 0.32)
-    fx.add(bipe(1320, 0.3), p0 + a1, 0.3); fx.add(chime(), p0 + a1, 0.42)
     for j in range(2):
         for i in range(3): fx.add(impacto(), p1 + 0.5 + 0.45 * i + 0.2 * j, 0.22)
     k0 = cs["cta"]["inicio"]
     for st in (0.0, 1.2, 3.0, 3.3, 5.4): fx.add(pop(), k0 + st, 0.26)
 
-    env = np.ones(m.n)
-    i0, i1, r = int((p0 + a0 - 0.1) * SR), int((p0 + a1) * SR), int(0.15 * SR)
-    env[i0:i1] = 0.15; env[i0 - r:i0] = np.linspace(1, 0.15, r); env[i1:i1 + 3 * r] = np.linspace(0.15, 1, 3 * r)
-    m.L *= env; m.R *= env
     for mix, q in ((m, 0.18), (fx, 0.1)):
         mix.L += q * reverb(mix.L, seed=1); mix.R += q * reverb(mix.R, seed=2)
     return m, fx, total

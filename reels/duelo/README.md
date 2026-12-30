@@ -1,8 +1,7 @@
 # Reels promocional: a batalha das 6h da manhã
 
-Vídeo vertical (1080x1920, 30 fps, 50 s) em tela dividida: Time Chute (cima) × Time Banzeiro (baixo), com relógio no centro (05:45 → 07:10).
+Vídeo vertical (1080x1920, 30 fps, 42,5 s) em tela dividida: Time Chute (cima) × Time Banzeiro (baixo), com relógio no centro (05:45 → 07:10).
 - Três rounds: decisão, estrada e areia.
-- Pausa interativa com 3·2·1.
 - Placar final e CTA para banzeirosurf.com.
 
 Mostra só recursos reais do site: 22 praias de SC, picos perto de você, atualização a cada hora, 7 dias + melhor dia, hora a hora e satélite. As praias saem de `../../index.html`. As telas de previsão são simulação ilustrativa da interface.

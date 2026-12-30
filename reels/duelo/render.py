@@ -3,8 +3,7 @@
 Tela dividida em duas faixas sincronizadas: TIME CHUTE (cima: grupo do WhatsApp, estrada
 no escuro, mar mexido) × TIME BANZEIRO (baixo: abre o site, hora a hora, satélite, drop
 liso), com relógio digital no centro (05:45 → 07:10), barras de Paciência/Energia e o
-medidor de Chance de Onda Boa. Depois: pausa interativa "Você cairia onde?" com 3·2·1,
-placar final e CTA com banzeirosurf.com.
+medidor de Chance de Onda Boa. Depois: placar final e CTA com banzeirosurf.com.
 
 As telas do site são simulação ilustrativa da interface (não é previsão real de hoje).
 Só recursos reais: 22 praias de SC (coordenadas tiradas do index.html do site), picos
@@ -17,7 +16,7 @@ Uso:
     python3 render.py --quadros 5 20  # só quadros de prévia (PNG)
     python3 render.py --legendas      # queima a narração como legenda
 
-Mídia opcional: midia/locucao/<cena>.wav (gancho, round1, round2, round3, pausa, placar, cta).
+Mídia opcional: midia/locucao/<cena>.wav (gancho, round1, round2, round3, placar, cta).
 """
 import argparse, math, os, re, subprocess, sys
 from multiprocessing import Pool
@@ -428,7 +427,7 @@ def faixa(time, cid, lt, t):
             st = 0 if modo == "hora" else 4.2
             k = eo(clamp((lt - st) / 0.25))
             cola(img, tela_site(600, 440, modo, lt - st, t), 360 + (1 - k) * 60, 100, k, esc=0.94 + 0.06 * k)
-            chip = "hora a hora · atualizado a cada hora" if modo == "hora" else "o pico no satélite"
+            chip = "hora a hora" if modo == "hora" else "o pico no satélite"
             cola(img, rotulo(chip, 24, ON_ACCENT, ACCENT + (255,)), 30, 90, k)
             if lt > 6.4:   # sai tranquilo pro canto certo
                 u = eo(clamp((lt - 6.4) / 2.0))
@@ -455,6 +454,8 @@ def faixa(time, cid, lt, t):
             if lt > 4.2:
                 k = (lt - 4.2) / 0.3
                 cola(img, rotulo("+ pontos · parede lisa", 26, ON_ACCENT, ACCENT + (255,)), 470, 480, clamp(k * 2))
+    if time == BANZ and cid in ("round1", "round2"):
+        img.alpha_composite(texto([("simulação ilustrativa da interface", MUTED)], 18, "SemiBold", 0.04), (FW - 360, FH - 26))
     etiqueta_time(img, time)
     micro_barras(img, time, {"gancho": 0, "round1": 3, "round2": 10, "round3": 19}[cid] + lt)
     return img
@@ -506,66 +507,6 @@ def cena_round(base, lt, t, cid, nome):
     topo(base, lt, nome, FG)
 
 ROUND_TIT = {"round1": "ROUND 1 · decidir onde cair", "round2": "ROUND 2 · a estrada e a janela", "round3": "ROUND 3 · o plot twist na areia"}
-
-def cena_pausa(base, lt, t):
-    centro(base, pilula("PAUSA · VOCÊ CAIRIA ONDE?", 28, BG + (235,), ACCENT, borda=ACCENT + (150,), track=0.1), 175, alpha=clamp(lt / 0.25))
-    ti = texto([("Sábado de manhã em SC:", FG)], 64, "ExtraBold", -0.02)
-    centro(base, ti, 265, alpha=clamp(lt / 0.25))
-    centro(base, texto([("qual lado você escolhe?", ACCENT)], 64, "ExtraBold", -0.02), 340, alpha=clamp((lt - 0.1) / 0.25))
-    a0, a1 = TL.CONTAGEM
-    rev = lt >= a1
-    # mapa de SC com os 2 picos
-    mw, mh = 380, 900
-    i1 = next(i for i, p in enumerate(PRAIAS) if p["lat"] < -27.4)   # ilustrativo: dois pontos da Grande Florianópolis
-    i2 = i1 + 3
-    mp = mapa_sc(mw, mh, t, destaque=[i1, i2], r=6)
-    d = ImageDraw.Draw(mp)
-    for n, i in (("1", i1), ("2", i2)):
-        x, y = proj(PRAIAS[i]["lat"], PRAIAS[i]["lon"], mw, mh)
-        cor = (ACCENT if n == "2" else ERRO) if rev else FG
-        d.ellipse([x + 10, y - 22, x + 54, y + 22], fill=cor + (255,), outline=BG + (255,), width=3)
-        tn = texto([(n, ON_ACCENT)], 30, "ExtraBold"); mp.alpha_composite(tn, (int(x + 32 - tn.width / 2), int(y - 18)))
-    pn = cartao(1000, 940, LINE, BG2 + (235,))
-    pn.alpha_composite(mp, (10, 20))
-    cola(base, pn, 40, 410, clamp(lt / 0.3))
-    for j, (n, txt1, txt2, cor, bom) in enumerate([("PICO 1", "vento bagunçando a parede", "janela curta", ERRO, False),
-                                                   ("PICO 2", "swell alinhado", "melhor horário da manhã", ACCENT, True)]):
-        k = (lt - 0.6 - 0.35 * j) / 0.3
-        if k <= 0: continue
-        certo = bom
-        c = cartao(570, 400, (cor if rev else LINE), (SURFACE if rev and certo else BG2) + (245,), larg=5 if rev and certo else 3)
-        dc = ImageDraw.Draw(c)
-        c.alpha_composite(pilula(n, 30, ((cor if rev else FG)) + (255,), ON_ACCENT, padx=18, pady=8), (24, 22))
-        c.alpha_composite(texto([("07:00", FG)], 60, "ExtraBold"), (380, 18))
-        # ícone
-        if bom:
-            for q in range(3):
-                dc.line([(40, 150 + q * 34), (300, 150 + q * 34)], fill=FG + (230,), width=6)
-            c.alpha_composite(rotulo("satélite", 22, ON_ACCENT, INFO + (255,)), (330, 150))
-        else:
-            for q in range(3):
-                pts = [(40 + x, 150 + q * 34 + 10 * math.sin(x / 18 + t * 6 + q)) for x in range(0, 260, 8)]
-                dc.line(pts, fill=FG + (230,), width=5)
-            seta(dc, 330, 175, 420, 160, FG + (230,), 6, 22)
-        c.alpha_composite(texto([(txt1, FG)], 34, "ExtraBold"), (24, 270))
-        c.alpha_composite(texto([(txt2, MUTED)], 30, "SemiBold"), (24, 320))
-        alpha = clamp(k * 2) * (0.55 if rev and not certo else 1)
-        cola(base, c, 450, 440 + j * 440, alpha, (1.03 + 0.01 * math.sin(t * 6)) if rev and certo else 1.0)
-        if rev:
-            carimbo_em(base, lt, a1 + (0 if certo else 0.25), "check" if certo else "x", 980, 470 + j * 440, 70)
-    if a0 <= lt < a1:
-        n = 3 - int(lt - a0); u = (lt - a0) % 1
-        cam = Image.new("RGBA", (220, 220), (0, 0, 0, 0)); d = ImageDraw.Draw(cam)
-        d.ellipse([8, 8, 212, 212], fill=BG2 + (245,), outline=LINE + (255,), width=10)
-        d.arc([8, 8, 212, 212], -90, -90 + 360 * (1 - u), fill=ACCENT + (255,), width=10)
-        ti = texto([(str(n), FG)], 110, "ExtraBold"); cam.alpha_composite(ti, ((220 - ti.width) // 2, (220 - ti.height) // 2 - 8))
-        centro(base, cam, 1440, esc=1.1 - 0.1 * eo(u / 0.25))
-        centro(base, rotulo("Crava nos comentários!", 36, ON_ACCENT, ACCENT + (255,)), 1590)
-    if rev:
-        k = (lt - a1 - 0.4) / 0.3
-        if k > 0:
-            centro(base, rotulo("No Banzeiro você descobre antes de ligar o carro.", 34, ON_ACCENT, FG + (255,)), 1430, alpha=clamp(k * 2), esc=0.85 + 0.15 * eback(k))
-    centro(base, texto([("simulação ilustrativa", MUTED)], 22, "SemiBold", 0.04), 1520 if not (a0 <= lt < a1) else 1650, alpha=0.8 * clamp(lt / 0.3))
 
 def cena_placar(base, lt, t):
     centro(base, pilula("PLACAR FINAL · 07:10", 30, BG + (235,), ACCENT, borda=ACCENT + (150,), track=0.1), 175, alpha=clamp(lt / 0.25))
@@ -632,7 +573,7 @@ def legenda(base, falas, lt):
 CENAS_FN = {"round1": lambda b, lt, t: cena_round(b, lt, t, "round1", ROUND_TIT["round1"]),
             "round2": lambda b, lt, t: cena_round(b, lt, t, "round2", ROUND_TIT["round2"]),
             "round3": lambda b, lt, t: cena_round(b, lt, t, "round3", ROUND_TIT["round3"]),
-            "pausa": cena_pausa, "placar": cena_placar, "cta": cena_cta}
+            "placar": cena_placar, "cta": cena_cta}
 
 def render_quadro(fi, hook, com_legenda):
     cenas = TL.cenas(hook)

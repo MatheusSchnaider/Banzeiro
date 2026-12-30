@@ -27,18 +27,15 @@ CENAS = [
                      (2.6, "O outro vê o hora a hora e o pico no satélite: direto pro canto certo.")]),
     ("round3", 8.0, [(0.2, "Seis e cinquenta e cinco: vento, onda torta, só espuma."),
                      (4.0, "Do outro lado, linha limpa entrando. Drop liso.")]),
-    ("pausa", 9.0, [(0.2, "Sábado de manhã em SC: qual lado você escolhe?"),
-                    (6.6, "Pico dois. Descobre antes de ligar o carro.")]),
-    ("placar", 5.0, [(0.2, "Placar: zero onda pro Chute, queda salva pro Banzeiro.")]),
+    ("placar", 6.5, [(0.2, "Placar: zero onda pro Chute, queda salva pro Banzeiro."),
+                     (3.2, "E o seu pico agora? Tá bom ou só espuma?")]),
     ("cta", 9.0, [(0.3, "Para de perder queda no chute: confere as vinte e duas praias de SC no Banzeiro Surf, "
                         "link na bio, e manda esse vídeo pro amigo do Time Chute!")]),
 ]
 
-CONTAGEM = (3.6, 6.6)   # pausa: 3·2·1 em silêncio de narração; o PICO 2 acende no fim
-
 # relógio do centro: (segundo do vídeo, minutos desde 00:00)
 RELOGIO = [(0, 5 * 60 + 45), (3, 5 * 60 + 50), (10, 6 * 60 + 15), (19, 6 * 60 + 35), (20, 6 * 60 + 55),
-           (27, 7 * 60), (36, 7 * 60 + 10), (50, 7 * 60 + 10)]
+           (27, 7 * 60), (28, 7 * 60 + 10), (50, 7 * 60 + 10)]
 
 def relogio(t):
     for (a, ma), (b, mb) in zip(RELOGIO, RELOGIO[1:]):
